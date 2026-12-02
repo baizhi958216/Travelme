@@ -1,0 +1,28 @@
+{
+  "name": "travelme",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev:server": "pnpm --filter @travelme/server dev",
+    "dev:client": "pnpm --filter @travelme/client dev",
+    "build:shared": "pnpm --filter @travelme/shared build",
+    "build:server": "pnpm --filter @travelme/server build",
+    "build:client": "pnpm --filter @travelme/client build",
+    "build:ios": "VITE_API_URL=https://travelme.azhi.moe pnpm --filter @travelme/client tauri ios build",
+    "build:android": "VITE_API_URL=https://travelme.azhi.moe pnpm --filter @travelme/client tauri android build",
+    "build": "pnpm build:shared && pnpm build:server && pnpm build:client",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^4.12.0",
+    "@eslint-react/eslint-plugin": "^1.53.1",
+    "@unocss/eslint-plugin": "^66.14.0",
+    "eslint": "^9.24.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "typescript": "^5.8.2"
+  }
+}

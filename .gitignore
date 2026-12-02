@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+apps/client/src-tauri/target
+apps/client/src-tauri/gen
+*.log
+*.tsbuildinfo
+.DS_Store
