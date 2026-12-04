@@ -1,0 +1,4 @@
+travelme.azhi.moe {
+  encode gzip zstd
+  reverse_proxy app:3001
+}

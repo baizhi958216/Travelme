@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: travelme-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-travelme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-travelme_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-travelme}
+    volumes:
+      - travelme_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U ${POSTGRES_USER:-travelme} -d ${POSTGRES_DB:-travelme}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: travelme-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgres://${POSTGRES_USER:-travelme}:${POSTGRES_PASSWORD:-travelme_secret_2026}@postgres:5432/${POSTGRES_DB:-travelme}
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-jwt-secret-before-production}
+      PUBLIC_DIR: /app/public
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-https://travelme.azhi.moe}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+    ports:
+      - '${APP_PORT:-3001}:3001'
+
+  # 方式 A：Cloudflare Tunnel（免开放公网端口、自动 HTTPS + WebSocket）
+  # 启动命令：docker compose --profile tunnel up -d --build
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: travelme-cloudflared
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+
+  # 方式 B：Caddy 自动 HTTPS（服务器 A 记录直连 Cloudflare DNS）
+  # 启动命令：docker compose --profile caddy up -d --build
+  caddy:
+    image: caddy:2-alpine
+    container_name: travelme-caddy
+    profiles: [caddy]
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - travelme_caddy_data:/data
+      - travelme_caddy_config:/config
+
+volumes:
+  travelme_pgdata:
+  travelme_caddy_data:
+  travelme_caddy_config:
