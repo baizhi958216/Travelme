@@ -10,6 +10,7 @@ import { cors } from 'hono/cors'
 import { verifyUserToken } from './auth.js'
 import { ensureSchema } from './db/index.js'
 import { getTripRole } from './middleware/auth.js'
+import { aiPublicRoutes, tripAiRoutes } from './routes/ai.js'
 import { authRoutes } from './routes/auth.js'
 import { checklistRoutes } from './routes/checklists.js'
 import { expenseRoutes } from './routes/expenses.js'
@@ -32,10 +33,12 @@ app.get('/api/health', c => c.json({ ok: true, time: new Date().toISOString() })
 
 // Modular REST routes
 app.route('/api/auth', authRoutes)
+app.route('/api/ai', aiPublicRoutes)
 app.route('/api/trips', tripRoutes)
 app.route('/api/trips/:id/items', itemRoutes)
 app.route('/api/trips/:id/expenses', expenseRoutes)
 app.route('/api/trips/:id/checklists', checklistRoutes)
+app.route('/api/trips/:id/ai', tripAiRoutes)
 
 // WebSocket real-time collaboration endpoint
 app.get(
