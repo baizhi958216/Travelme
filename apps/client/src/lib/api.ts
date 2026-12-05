@@ -1,4 +1,5 @@
 import type {
+  AiStatusDTO,
   ChecklistItemDTO,
   ExpenseDTO,
   ItineraryItemDTO,
@@ -169,5 +170,26 @@ export const api = {
   },
   deleteChecklist(tripId: string, itemId: string) {
     return request<{ ok: boolean }>(`/api/trips/${tripId}/checklists/${itemId}`, { method: 'DELETE' })
+  },
+  aiStatus() {
+    return request<AiStatusDTO>('/api/ai/status')
+  },
+  aiGenerateItinerary(tripId: string, body: { preferences: string, pace: 'relaxed' | 'balanced' | 'packed', replaceExisting: boolean }) {
+    return request<{ items: ItineraryItemDTO[] }>(`/api/trips/${tripId}/ai/generate-itinerary`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  aiParseBooking(tripId: string, text: string) {
+    return request<{ items: ItineraryItemDTO[] }>(`/api/trips/${tripId}/ai/parse-booking`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    })
+  },
+  aiChat(tripId: string, body: { message: string, history: Array<{ role: 'user' | 'assistant', content: string }> }) {
+    return request<{ reply: string }>(`/api/trips/${tripId}/ai/chat`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
   },
 }

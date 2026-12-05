@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTripSync } from '../../hooks/useTripSync'
 import { api } from '../../lib/api'
 import { TripCoverIllustration } from '../ui/CartoonArt'
+import { AiDrawer } from './AiDrawer'
 import { ChecklistTab } from './ChecklistTab'
 import { CollabTab } from './CollabTab'
 import { ExpenseModal } from './ExpenseModal'
@@ -49,6 +50,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
   const [showItemModal, setShowItemModal] = useState(false)
   const [editingItem, setEditingItem] = useState<ItineraryItemDTO | null>(null)
   const [showExpenseModal, setShowExpenseModal] = useState(false)
+  const [showAiDrawer, setShowAiDrawer] = useState(false)
 
   const toastTimerRef = useRef<number | null>(null)
 
@@ -262,6 +264,14 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                       </div>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAiDrawer(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-white/90 px-2.5 py-1 text-[11px] text-lavender-dark font-bold shadow-sm"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    AI
+                  </button>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ${
                     wsConnected ? 'bg-white/90 text-sage-dark' : 'bg-white/90 text-muted'
                   }`}
@@ -413,6 +423,25 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
           members={trip.members}
           onClose={() => setShowExpenseModal(false)}
           onSave={handleSaveExpense}
+        />
+      )}
+
+      {showAiDrawer && (
+        <AiDrawer
+          tripId={trip.id}
+          destination={trip.destination}
+          onClose={() => setShowAiDrawer(false)}
+          onItemsAdded={(items, replaced) => {
+            setTrip((prev) => {
+              if (!prev)
+                return prev
+              if (replaced)
+                return { ...prev, items }
+              const existingIds = new Set(prev.items.map(i => i.id))
+              return { ...prev, items: [...prev.items, ...items.filter(i => !existingIds.has(i.id))] }
+            })
+            showToast(`AI 已同步 ${items.length} 项安排`)
+          }}
         />
       )}
     </div>
