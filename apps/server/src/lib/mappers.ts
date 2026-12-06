@@ -51,6 +51,9 @@ export function toItemDTO(row: typeof itineraryItems.$inferSelect): ItineraryIte
     costEstimate: row.costEstimate,
     currency: row.currency,
     notes: row.notes,
+    transitMode: (row.transitMode || 'none') as ItineraryItemDTO['transitMode'],
+    transitDetail: row.transitDetail || '',
+    transitDuration: row.transitDuration || '',
     updatedBy: row.updatedBy,
     updatedAt: row.updatedAt.toISOString(),
   }

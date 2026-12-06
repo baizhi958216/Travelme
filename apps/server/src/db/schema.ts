@@ -73,6 +73,9 @@ export const itineraryItems = pgTable('itinerary_items', {
   costEstimate: doublePrecision('cost_estimate').notNull().default(0),
   currency: text('currency').notNull().default('CNY'),
   notes: text('notes').notNull().default(''),
+  transitMode: text('transit_mode').notNull().default('none'),
+  transitDetail: text('transit_detail').notNull().default(''),
+  transitDuration: text('transit_duration').notNull().default(''),
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })

@@ -78,9 +78,16 @@ export async function ensureSchema(): Promise<void> {
       cost_estimate DOUBLE PRECISION NOT NULL DEFAULT 0,
       currency TEXT NOT NULL DEFAULT 'CNY',
       notes TEXT NOT NULL DEFAULT '',
+      transit_mode TEXT NOT NULL DEFAULT 'none',
+      transit_detail TEXT NOT NULL DEFAULT '',
+      transit_duration TEXT NOT NULL DEFAULT '',
       updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_mode TEXT NOT NULL DEFAULT 'none';
+    ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_detail TEXT NOT NULL DEFAULT '';
+    ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_duration TEXT NOT NULL DEFAULT '';
 
     CREATE INDEX IF NOT EXISTS idx_itinerary_trip_day ON itinerary_items(trip_id, day_index, sort_order);
 

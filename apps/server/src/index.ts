@@ -15,6 +15,7 @@ import { authRoutes } from './routes/auth.js'
 import { checklistRoutes } from './routes/checklists.js'
 import { expenseRoutes } from './routes/expenses.js'
 import { itemRoutes } from './routes/items.js'
+import { mapRoutes } from './routes/map.js'
 import { tripRoutes } from './routes/trips.js'
 import { collabHub } from './ws.js'
 
@@ -34,6 +35,7 @@ app.get('/api/health', c => c.json({ ok: true, time: new Date().toISOString() })
 // Modular REST routes
 app.route('/api/auth', authRoutes)
 app.route('/api/ai', aiPublicRoutes)
+app.route('/api/map', mapRoutes)
 app.route('/api/trips', tripRoutes)
 app.route('/api/trips/:id/items', itemRoutes)
 app.route('/api/trips/:id/expenses', expenseRoutes)

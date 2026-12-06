@@ -13,12 +13,12 @@ export function buildItineraryPrompt(params: {
       : '张弛有度（每天 3-4 个安排）'
 
   return [
-    '你是一位资深旅行规划师。请根据行程信息生成一份结构化、地理路线顺畅、时间合理的每日行程。',
-    '严格输出 JSON 对象，格式为：{ "items": [ { "dayIndex": 0, "title": "...", "category": "flight|train|hotel|food|sightseeing|shopping|transport|other", "startTime": "09:30", "endTime": "11:30", "locationName": "具体地点名", "costEstimate": 120, "currency": "CNY", "notes": "简短贴士" } ] }',
+    '你是一位资深旅行规划师。请根据行程信息生成一份结构化、地理路线顺畅、时间合理、含交通接驳说明与经纬度的每日路书行程。',
+    '严格输出 JSON 对象，格式为：{ "items": [ { "dayIndex": 0, "title": "...", "category": "flight|train|hotel|food|sightseeing|shopping|transport|other", "startTime": "09:30", "endTime": "11:30", "locationName": "具体地点名", "lat": 35.0116, "lng": 135.7681, "transitMode": "none|walk|subway|bus|taxi|train|drive|ferry", "transitDetail": "从上一站出发的具体路线，例如：地铁2号线（南京东路→陆家嘴，2站）或沿鸭川向北步行", "transitDuration": "约15分钟", "costEstimate": 120, "currency": "CNY", "notes": "简短贴士" } ] }',
     `行程信息：目的地=${params.trip.destination}，类型=${params.trip.scope === 'international' ? '跨国游' : '国内游'}，共 ${params.dayCount} 天（dayIndex 范围 0 到 ${params.dayCount - 1}），出发日期=${params.trip.startDate}，本位币=${params.trip.baseCurrency}，时区=${params.trip.timezone}。`,
     `节奏要求：${paceLabel}。`,
     params.preferences ? `用户偏好：${params.preferences}` : '',
-    '要求：所有文本使用简洁中文；locationName 填真实可导航地名；只输出合法 JSON，不要多余解释。',
+    '要求：所有文本使用简洁中文；locationName 填真实可导航地名；尽量给出准确的 WGS-84 经纬度 (lat/lng)；每天第 2 站起务必填写从上一站前往本站的 transitMode、transitDetail（具体地铁线/公交/步行道路）和 transitDuration；只输出合法 JSON，不要多余解释。',
   ].filter(Boolean).join('\n')
 }
 
