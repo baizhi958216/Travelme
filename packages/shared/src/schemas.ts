@@ -18,6 +18,18 @@ export const ActivityCategorySchema = z.enum([
 ])
 export type ActivityCategory = z.infer<typeof ActivityCategorySchema>
 
+export const TransitModeSchema = z.enum([
+  'none',
+  'walk',
+  'subway',
+  'bus',
+  'taxi',
+  'train',
+  'drive',
+  'ferry',
+])
+export type TransitMode = z.infer<typeof TransitModeSchema>
+
 export const ChecklistCategorySchema = z.enum([
   'documents',
   'electronics',
@@ -69,7 +81,10 @@ export const CreateItemSchema = z.object({
   bookingRef: z.string().max(80).optional().default(''),
   costEstimate: z.number().min(0).optional().default(0),
   currency: z.string().min(3).max(3).optional().default('CNY'),
-  notes: z.string().max(1000).optional().default(''),
+  notes: z.string().max(2000).optional().default(''),
+  transitMode: TransitModeSchema.optional().default('none'),
+  transitDetail: z.string().max(200).optional().default(''),
+  transitDuration: z.string().max(40).optional().default(''),
 })
 
 export const UpdateItemSchema = CreateItemSchema.partial()
@@ -159,8 +174,26 @@ export interface ItineraryItemDTO {
   costEstimate: number
   currency: string
   notes: string
+  transitMode: TransitMode
+  transitDetail: string
+  transitDuration: string
   updatedBy: string | null
   updatedAt: string
+}
+
+export interface PlaceSearchResultDTO {
+  name: string
+  displayName: string
+  address: string
+  lat: number
+  lng: number
+}
+
+export interface RouteSegmentDTO {
+  coordinates: Array<[number, number]>
+  distanceMeters: number
+  durationSeconds: number
+  source: 'osrm' | 'straight'
 }
 
 export interface ExpenseDTO {

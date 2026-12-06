@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ActivityCategorySchema } from './schemas.js'
+import { ActivityCategorySchema, TransitModeSchema } from './schemas.js'
 
 export const AiGenerateItinerarySchema = z.object({
   preferences: z.string().max(500).optional().default(''),
@@ -28,10 +28,16 @@ export const AiGeneratedItemSchema = z.object({
   startTime: z.string().max(10).optional().default(''),
   endTime: z.string().max(10).optional().default(''),
   locationName: z.string().max(120).optional().default(''),
+  address: z.string().max(240).optional().default(''),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
   bookingRef: z.string().max(80).optional().default(''),
   costEstimate: z.number().min(0).optional().default(0),
   currency: z.string().min(3).max(3).optional().default('CNY'),
   notes: z.string().max(500).optional().default(''),
+  transitMode: TransitModeSchema.catch('none').optional().default('none'),
+  transitDetail: z.string().max(200).optional().default(''),
+  transitDuration: z.string().max(40).optional().default(''),
 })
 
 export interface AiStatusDTO {
