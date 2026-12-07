@@ -3,6 +3,9 @@ import type {
   ChecklistItemDTO,
   ExpenseDTO,
   ItineraryItemDTO,
+  PlaceSearchResultDTO,
+  RouteSegmentDTO,
+  TransitMode,
   TripDetailDTO,
   TripDTO,
   UserPublic,
@@ -188,6 +191,24 @@ export const api = {
   },
   aiChat(tripId: string, body: { message: string, history: Array<{ role: 'user' | 'assistant', content: string }> }) {
     return request<{ reply: string }>(`/api/trips/${tripId}/ai/chat`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  searchPlaces(q: string, options?: { near?: string, countryCode?: string }) {
+    const params = new URLSearchParams({ q })
+    if (options?.near)
+      params.set('near', options.near)
+    if (options?.countryCode)
+      params.set('countryCode', options.countryCode)
+    return request<{ results: PlaceSearchResultDTO[] }>(`/api/map/search?${params.toString()}`)
+  },
+  getRouteSegment(body: {
+    from: { lat: number, lng: number }
+    to: { lat: number, lng: number }
+    mode: TransitMode
+  }) {
+    return request<{ route: RouteSegmentDTO }>('/api/map/route', {
       method: 'POST',
       body: JSON.stringify(body),
     })

@@ -10,14 +10,20 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.3.4",
     "@tauri-apps/api": "^2.5.0",
     "@travelme/shared": "workspace:*",
+    "antd": "^6.7.4",
+    "dayjs": "^1.11.23",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.5.0",
+    "@types/google.maps": "^3.67.1",
+    "@types/leaflet": "^1.9.23",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
     "@vitejs/plugin-react": "^4.4.1",

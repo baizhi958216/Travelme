@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 const host = process.env.TAURI_DEV_HOST
 
 export default defineConfig({
+  envDir: '../..',
   plugins: [UnoCSS(), react()],
   clearScreen: false,
   server: {
