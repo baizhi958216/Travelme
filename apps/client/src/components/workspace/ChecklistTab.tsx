@@ -1,5 +1,6 @@
 import type { ChecklistCategory, ChecklistItemDTO } from '@travelme/shared'
-import { Backpack, Check, Plus, Trash2 } from 'lucide-react'
+import { Input, Select } from 'antd'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { CHECKLIST_META } from '../../lib/constants'
 
@@ -13,93 +14,128 @@ interface ChecklistTabProps {
 export function ChecklistTab({ items, onAdd, onToggle, onDelete }: ChecklistTabProps) {
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<ChecklistCategory>('essentials')
+  const [adding, setAdding] = useState(false)
 
   const doneCount = items.filter(c => c.isDone).length
   const totalCount = items.length
+  const percent = totalCount ? Math.round((doneCount / totalCount) * 100) : 0
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!title.trim())
+  async function handleSubmit() {
+    if (!title.trim() || adding)
       return
-    await onAdd(title.trim(), category)
-    setTitle('')
+    setAdding(true)
+    try {
+      await onAdd(title.trim(), category)
+      setTitle('')
+    }
+    finally {
+      setAdding(false)
+    }
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="card-soft p-4">
-        <div className="mb-2 flex items-center justify-between text-xs font-bold">
-          <span className="inline-flex items-center gap-1.5">
-            <Backpack className="h-3.5 w-3.5 text-sage-dark" />
-            打包进度
-          </span>
-          <span className="text-sage-dark">
-            {doneCount}
-            {' / '}
-            {totalCount}
-          </span>
-        </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-cream">
-          <div
-            className="h-full rounded-full bg-sage transition-all duration-300"
-            style={{ width: `${totalCount ? (doneCount / totalCount) * 100 : 0}%` }}
-          />
-        </div>
+    <div className="d-card p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="m-0 text-lg font-bold tracking-tight">
+          <span className="text-ink">行前</span>
+          <span className="ml-1 text-subtle font-medium">准备清单</span>
+        </h3>
+        <span className="text-xs text-muted font-semibold tabular-nums">
+          {doneCount}
+          {' / '}
+          {totalCount}
+          {' ('}
+          {percent}
+          %)
+        </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-wrap gap-2 card-soft p-3 sm:flex-nowrap">
-        <select
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-soft">
+        <div
+          className="h-full rounded-full bg-obsidian transition-all duration-300"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <Select
           value={category}
-          onChange={e => setCategory(e.target.value as ChecklistCategory)}
-          className="input-soft text-xs !w-auto"
-        >
-          {Object.entries(CHECKLIST_META).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
-          ))}
-        </select>
-        <input
+          onChange={val => setCategory(val)}
+          className="sm:w-32"
+          options={Object.entries(CHECKLIST_META).map(([k, v]) => ({
+            value: k,
+            label: v.label,
+          }))}
+        />
+        <Input
           value={title}
           onChange={e => setTitle(e.target.value)}
-          placeholder="添加待办物品"
-          className="input-soft flex-1"
+          onPressEnter={handleSubmit}
+          placeholder="添加要带的物品，例如：护照、充电宝、晴雨伞..."
+          className="flex-1"
         />
-        <button type="submit" className="btn-primary shrink-0 text-xs">
-          <Plus className="h-3.5 w-3.5" />
-          添加
+        <button
+          type="button"
+          disabled={adding || !title.trim()}
+          onClick={handleSubmit}
+          className="h-11 d-btn-black shrink-0 px-5"
+        >
+          <Plus className="h-4 w-4" />
+          <span>添加</span>
         </button>
-      </form>
+      </div>
 
-      <div className="flex flex-col gap-2">
-        {items.map((item) => {
-          const cMeta = CHECKLIST_META[item.category] ?? CHECKLIST_META.essentials
-          const CheckCatIcon = cMeta.icon
-          return (
-            <div
-              key={item.id}
-              className={`flex items-center justify-between gap-3 card-soft px-3.5 py-3 transition ${item.isDone ? 'opacity-65' : ''}`}
-            >
-              <button
-                type="button"
-                onClick={() => onToggle(item.id, item.isDone)}
-                className="flex flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
-              >
-                <span className={`h-5 w-5 flex shrink-0 items-center justify-center border-2 rounded-lg transition ${
-                  item.isDone ? 'bg-sage border-sage text-white' : 'border-border bg-white'
-                }`}
+      <div className="mt-4 divide-y divide-soft">
+        {items.length === 0
+          ? (
+              <div className="py-10 text-center text-sm text-muted">
+                清单还是空的，把出发必备物品记下来吧。
+              </div>
+            )
+          : items.map((item) => {
+              const cMeta = CHECKLIST_META[item.category] ?? CHECKLIST_META.essentials
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => onToggle(item.id, item.isDone)}
+                  className="group flex cursor-pointer items-center justify-between gap-3 py-3.5"
                 >
-                  {item.isDone && <Check className="h-3.5 w-3.5" />}
-                </span>
-                <CheckCatIcon className="h-4 w-4 shrink-0 text-muted" />
-                <span className={`text-sm font-medium ${item.isDone ? 'line-through text-muted' : 'text-ink'}`}>
-                  {item.title}
-                </span>
-              </button>
-              <button type="button" onClick={() => onDelete(item.id)} className="h-7 w-7 flex cursor-pointer items-center justify-center border-0 rounded-full bg-cream text-muted hover:text-sakura-dark">
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )
-        })}
+                  <div className="min-w-0 flex flex-1 items-center gap-3">
+                    <span
+                      className={`h-5.5 w-5.5 flex shrink-0 items-center justify-center border-2 rounded-full transition-all ${
+                        item.isDone
+                          ? 'border-obsidian bg-obsidian text-white'
+                          : 'border-border bg-surface group-hover:border-ink'
+                      }`}
+                    >
+                      {item.isDone && <Check className="h-3 w-3 stroke-[3]" />}
+                    </span>
+                    <span
+                      className={`truncate text-sm font-medium ${
+                        item.isDone ? 'text-subtle line-through' : 'text-ink'
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-canvas px-2.5 py-0.5 text-[11px] text-muted font-medium">
+                      {cMeta.label}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="删除清单项"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onDelete(item.id)
+                    }}
+                    className="h-8 w-8 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-transparent text-subtle transition hover:bg-soft hover:text-[#DC2626]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )
+            })}
       </div>
     </div>
   )

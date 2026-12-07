@@ -1,26 +1,15 @@
 :root {
-  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Nunito', 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #2D2A26;
-  background-color: #FAF8F5;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  color: #111111;
+  background-color: #F4F5F7;
   -webkit-tap-highlight-color: transparent;
+  color-scheme: light;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  border-width: 0;
-  border-style: solid;
-  border-color: #EAE3D8;
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-  color: inherit;
-  margin: 0;
 }
 
 html,
@@ -29,51 +18,211 @@ body {
   padding: 0;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   overscroll-behavior-x: none;
   min-height: 100dvh;
-  background-color: #FAF8F5;
-  background-image:
-    radial-gradient(circle at 12% 10%, rgba(238, 156, 167, 0.14) 0, transparent 36%),
-    radial-gradient(circle at 88% 18%, rgba(127, 182, 158, 0.14) 0, transparent 38%),
-    radial-gradient(circle at 75% 88%, rgba(123, 175, 212, 0.12) 0, transparent 36%);
+  background-color: #F4F5F7;
+  color: #111111;
 }
 
-input[type="date"],
-input[type="time"],
-select {
-  min-width: 0;
-  max-width: 100%;
-  width: 100%;
-  -webkit-appearance: none;
-  appearance: none;
+.font-serif-italic {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
 }
 
 .safe-top {
-  padding-top: max(env(safe-area-inset-top), 12px);
+  padding-top: env(safe-area-inset-top);
 }
 
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+  padding-bottom: max(env(safe-area-inset-bottom), 10px);
 }
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.animate-float {
-  animation: floatSlow 3.6s ease-in-out infinite;
+/* Seamless borderless AntD v6 controls inside Dribbble white row cards */
+.sheet-inline-control .ant-select,
+.sheet-inline-control .ant-select-outlined,
+.sheet-inline-control .ant-select-focused,
+.sheet-inline-control .ant-select-selector,
+.sheet-inline-control .ant-picker,
+.sheet-inline-control .ant-picker-outlined,
+.sheet-inline-control .ant-picker-focused,
+.sheet-inline-control .ant-input-number,
+.sheet-inline-control .ant-input-number-outlined,
+.sheet-inline-control .ant-input-number-focused,
+.sheet-inline-control .ant-input,
+.sheet-inline-control .ant-input-affix-wrapper {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  min-height: 26px !important;
+  height: auto !important;
+}
+
+.sheet-inline-control .ant-select-open,
+.sheet-inline-control .ant-select-focused .ant-select-selector {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.sheet-inline-control .ant-picker {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.sheet-inline-control .ant-picker-input > input,
+.sheet-inline-control .ant-select-selection-item,
+.sheet-inline-control .ant-select-selection-placeholder,
+.sheet-inline-control .ant-input-number-input,
+.sheet-inline-control .ant-input {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #111111 !important;
+  padding: 0 !important;
+}
+
+.sheet-inline-control .ant-select-arrow {
+  right: 0 !important;
+  color: #A1A1AA !important;
+}
+
+/* Crisp dropdown popups */
+.ant-select-dropdown {
+  border-radius: 18px !important;
+  padding: 6px !important;
+  box-shadow: 0 16px 40px -8px rgba(17, 17, 17, 0.16) !important;
+  border: 1px solid rgba(17, 17, 17, 0.06) !important;
+}
+
+.ant-select-dropdown .ant-select-item {
+  border-radius: 11px !important;
+  font-size: 13px !important;
+}
+
+.ant-picker-dropdown .ant-picker-panel-container {
+  border-radius: 20px !important;
+  box-shadow: 0 16px 40px -8px rgba(17, 17, 17, 0.16) !important;
+}
+
+/* Clean AntD Drawer & Popconfirm harmony */
+.ant-drawer .ant-drawer-content {
+  background: #F4F5F7 !important;
+}
+
+.ant-drawer .ant-drawer-header {
+  background: #F4F5F7 !important;
+  border-bottom: none !important;
+  padding: 20px 22px 12px !important;
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector {
+  border-color: transparent !important;
+  box-shadow: 0 2px 10px rgba(17, 17, 17, 0.04) !important;
+  background-color: #FFFFFF !important;
+  border-radius: 16px !important;
+}
+
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused .ant-select-selector {
+  box-shadow: 0 0 0 2px rgba(20, 20, 22, 0.14), 0 2px 10px rgba(17, 17, 17, 0.04) !important;
+}
+
+.ant-btn-primary {
+  background: #141416 !important;
+  border-color: #141416 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.ant-btn-default {
+  border-radius: 999px !important;
+}
+
+/* Leaflet map polish */
+.leaflet-container {
+  font-family: inherit !important;
+  background: #ECEEF2 !important;
+  z-index: 1;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(6px);
+  border-top-left-radius: 8px;
+}
+
+.tm-stop-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  cursor: pointer;
+}
+
+.tm-stop-pin.is-active {
+  transform: scale(1.24);
+  box-shadow: 0 0 0 5px rgba(17, 17, 17, 0.18), 0 8px 20px rgba(17, 17, 17, 0.35);
+}
+
+.tm-route-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #111111;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.15);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.tm-route-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 16px !important;
+  box-shadow: 0 12px 32px rgba(17, 17, 17, 0.16) !important;
+  padding: 2px !important;
+}
+
+.leaflet-popup-content {
+  margin: 10px 14px !important;
 }

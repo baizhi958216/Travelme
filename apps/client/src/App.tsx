@@ -1,4 +1,5 @@
 import type { UserPublic } from '@travelme/shared'
+import { Compass } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AuthView } from './components/auth/AuthView'
 import { TripListView } from './components/trips/TripListView'
@@ -51,8 +52,11 @@ export function App() {
 
   if (checking) {
     return (
-      <div className="min-h-100dvh flex items-center justify-center text-sm text-muted">
-        加载中...
+      <div className="min-h-100dvh flex flex-col items-center justify-center gap-3 bg-canvas">
+        <div className="h-11 w-11 flex items-center justify-center rounded-full bg-obsidian text-white">
+          <Compass className="h-5 w-5 animate-spin" style={{ animationDuration: '2.5s' }} />
+        </div>
+        <span className="text-xs text-muted font-medium">正在加载 TravelMe...</span>
       </div>
     )
   }

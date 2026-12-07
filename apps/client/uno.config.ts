@@ -7,47 +7,34 @@ export default defineConfig({
   ],
   theme: {
     colors: {
-      canvas: '#FAF8F5',
+      canvas: '#F4F5F7',
       surface: '#FFFFFF',
-      cream: '#F4EFE7',
-      border: '#EAE3D8',
-      ink: '#2D2A26',
-      muted: '#7B746A',
-      sage: {
-        DEFAULT: '#7FB69E',
-        soft: '#EEF7F3',
-        dark: '#4F876F',
+      soft: '#ECEEF2',
+      border: '#E5E7EB',
+      ink: '#111111',
+      muted: '#71717A',
+      subtle: '#A1A1AA',
+      obsidian: {
+        DEFAULT: '#181B20',
+        hover: '#272B33',
       },
-      sky: {
-        DEFAULT: '#7BAFD4',
-        soft: '#EEF5FA',
-        dark: '#4B7FA6',
-      },
-      apricot: {
-        DEFAULT: '#F2A679',
-        soft: '#FEF4ED',
-        dark: '#C97748',
-      },
-      sakura: {
-        DEFAULT: '#EE9CA7',
-        soft: '#FDF1F3',
-        dark: '#C76977',
-      },
-      lavender: {
-        DEFAULT: '#B39CD0',
-        soft: '#F5F1FA',
-        dark: '#7D63A3',
+      skyaccent: {
+        DEFAULT: '#5E92E5',
+        soft: '#EAF2FE',
       },
     },
-    borderRadius: {
-      card: '22px',
-      pill: '9999px',
+    fontFamily: {
+      serif: '"Instrument Serif", Georgia, serif',
+      sans: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
     },
   },
   shortcuts: {
-    'card-soft': 'bg-surface border-[1.5px] border-border rounded-[22px] shadow-[0_6px_24px_rgba(92,82,68,0.06)]',
-    'btn-primary': 'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-sage text-white font-semibold text-sm shadow-[0_4px_12px_rgba(127,182,158,0.35)] hover:bg-sage-dark active:scale-97 transition cursor-pointer border-0',
-    'btn-secondary': 'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-cream text-ink font-medium text-sm border-[1.5px] border-border hover:bg-[#ECE5DA] active:scale-97 transition cursor-pointer',
-    'input-soft': 'w-full px-3.5 py-2.5 rounded-2xl bg-[#FCFBF9] border-[1.5px] border-border text-ink text-sm outline-none focus:border-sage focus:bg-white transition box-border',
+    'd-card': 'bg-surface rounded-[22px] shadow-[0_2px_14px_rgba(17,17,17,0.04)]',
+    'd-row': 'bg-surface rounded-[18px] px-4 py-3 shadow-[0_1px_6px_rgba(17,17,17,0.03)]',
+    'd-btn-black': 'inline-flex items-center justify-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-sm font-semibold text-white border-0 cursor-pointer shadow-[0_8px_22px_-8px_rgba(17,17,17,0.45)] transition-all duration-200 hover:bg-[#27272A] active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed',
+    'd-btn-white': 'inline-flex items-center justify-center gap-2 rounded-full bg-surface px-4.5 py-2.5 text-sm font-semibold text-ink border-0 cursor-pointer shadow-[0_2px_10px_rgba(17,17,17,0.06)] transition-all duration-200 hover:bg-soft active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed',
+    'd-icon-btn': 'inline-flex items-center justify-center rounded-full bg-surface text-ink border-0 cursor-pointer shadow-[0_2px_10px_rgba(17,17,17,0.06)] transition-all duration-150 hover:bg-soft active:scale-95',
+    'd-pill-inactive': 'inline-flex items-center justify-center gap-1.5 rounded-full bg-surface text-muted border-0 cursor-pointer shadow-[0_2px_8px_rgba(17,17,17,0.04)] transition-all duration-150 hover:text-ink',
+    'd-pill-active': 'inline-flex items-center justify-center gap-1.5 rounded-full bg-[#111111] text-white border-0 cursor-pointer shadow-[0_4px_14px_rgba(17,17,17,0.2)] transition-all duration-150',
   },
 })
