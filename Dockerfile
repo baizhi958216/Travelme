@@ -15,6 +15,9 @@ COPY apps/server ./apps/server
 COPY apps/client/index.html apps/client/tsconfig.json apps/client/uno.config.ts apps/client/vite.config.ts ./apps/client/
 COPY apps/client/src ./apps/client/src
 
+ARG VITE_GOOGLE_MAPS_API_KEY=""
+ENV VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY}
+
 RUN pnpm build:shared && pnpm build:server && pnpm build:client
 
 FROM node:22-alpine AS runner
