@@ -1,6 +1,6 @@
 import type { TripDTO, TripScope, UserPublic } from '@travelme/shared'
 import { DESTINATION_PRESETS } from '@travelme/shared'
-import { Compass, Globe2, Home, KeyRound, LogOut, MapPin, Plus, Search, WifiOff } from 'lucide-react'
+import { Compass, Home, KeyRound, LogOut, Plus, Search, WifiOff } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../lib/api'
 import { getDestinationPhoto } from '../../lib/constants'
@@ -62,6 +62,13 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
     })
   }, [trips, filter, searchQuery])
 
+  const filteredPresets = useMemo(() => {
+    const list = filter === 'all'
+      ? DESTINATION_PRESETS
+      : DESTINATION_PRESETS.filter(p => p.scope === filter)
+    return list.slice(0, 6)
+  }, [filter])
+
   function openCreateWithPreset(presetName?: string) {
     setPresetToCreate(presetName)
     setShowCreate(true)
@@ -69,7 +76,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
 
   return (
     <div className="min-h-100dvh flex bg-canvas pb-24 lg:p-4 lg:pb-4">
-      {/* Desktop Slim Dark Obsidian Sidebar Rail (Shot 2 signature) */}
+      {/* Desktop Slim Dark Obsidian Sidebar Rail — clean top-level actions only, no duplicated filters */}
       <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-18 shrink-0 flex-col items-center justify-between rounded-[24px] bg-obsidian py-6 text-white lg:flex">
         <div className="flex flex-col items-center gap-6">
           <div className="h-10 w-10 flex items-center justify-center rounded-full bg-white text-ink">
@@ -80,60 +87,31 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
             <button
               type="button"
               onClick={() => setFilter('all')}
-              title="全部行程"
-              className={`h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full transition-all ${
-                filter === 'all'
-                  ? 'bg-white text-ink'
-                  : 'bg-transparent text-white/55 hover:bg-white/10 hover:text-white'
-              }`}
+              title="我的行程"
+              className="h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white text-ink transition-all"
             >
               <Home className="h-5 w-5" />
             </button>
             <button
               type="button"
-              onClick={() => setFilter('domestic')}
-              title="国内游"
-              className={`h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full transition-all ${
-                filter === 'domestic'
-                  ? 'bg-white text-ink'
-                  : 'bg-transparent text-white/55 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <MapPin className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('international')}
-              title="出境游"
-              className={`h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full transition-all ${
-                filter === 'international'
-                  ? 'bg-white text-ink'
-                  : 'bg-transparent text-white/55 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <Globe2 className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
               onClick={() => setShowJoin(true)}
-              title="输入邀请码"
+              title="邀请码加入"
               className="h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-transparent text-white/55 transition-all hover:bg-white/10 hover:text-white"
             >
               <KeyRound className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateWithPreset(undefined)}
+              title="新建行程"
+              className="h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white/12 text-white transition-all hover:bg-white hover:text-ink"
+            >
+              <Plus className="h-5 w-5" />
             </button>
           </nav>
         </div>
 
         <div className="flex flex-col items-center gap-3">
-          <button
-            type="button"
-            onClick={() => openCreateWithPreset(undefined)}
-            title="规划新行程"
-            className="h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white/14 text-white transition hover:bg-white hover:text-ink"
-          >
-            <Plus className="h-5 w-5" />
-          </button>
-
           <button
             type="button"
             onClick={onLogout}
@@ -180,9 +158,9 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
           </button>
         </header>
 
-        <main className="mx-auto max-w-1160px w-full flex-1 px-4 pt-4 sm:px-6 lg:pt-5">
-          {/* Two-Tone Editorial Header + Search Pill (Shots 3 & 6) */}
-          <section className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <main className="mx-auto max-w-1160px w-full flex-1 px-4 pt-4 sm:px-6 lg:pt-6">
+          {/* Two-Tone Editorial Header + Search Pill */}
+          <section className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted font-medium">
@@ -203,7 +181,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
             </div>
 
             <div className="flex items-center gap-2.5">
-              <div className="relative flex-1 md:w-68">
+              <div className="relative flex-1 md:w-64">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 text-subtle -translate-y-1/2" />
                 <input
                   type="text"
@@ -216,6 +194,15 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
 
               <button
                 type="button"
+                onClick={() => setShowJoin(true)}
+                className="hidden h-11 d-btn-white shrink-0 px-4.5 text-sm sm:inline-flex"
+              >
+                <KeyRound className="h-4 w-4" />
+                <span>邀请码</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => openCreateWithPreset(undefined)}
                 className="hidden h-11 d-btn-black shrink-0 px-5 sm:inline-flex"
               >
@@ -225,49 +212,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
             </div>
           </section>
 
-          {/* Horizontal Destination Inspiration Story Strip (Shot 1 signature!) */}
-          <section className="mb-7">
-            <div className="no-scrollbar flex items-start gap-3.5 overflow-x-auto pb-1">
-              {/* Dashed Circular Invite Button (Exact Shot 1!) */}
-              <button
-                type="button"
-                onClick={() => setShowJoin(true)}
-                className="group flex shrink-0 flex-col cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0"
-              >
-                <span className="h-21 w-16 flex flex-col items-center justify-center gap-1 border-1.5 border-subtle/70 rounded-full border-dashed bg-surface text-ink transition group-hover:border-ink group-hover:bg-soft">
-                  <Plus className="h-4.5 w-4.5" />
-                  <span className="text-[10px] font-semibold">邀请码</span>
-                </span>
-                <span className="text-[11px] text-muted font-medium">加入行程</span>
-              </button>
-
-              {/* Photographic Oval Destination Quick-Launchers */}
-              {DESTINATION_PRESETS.slice(0, 8).map((preset) => {
-                const photo = getDestinationPhoto(preset.name)
-                return (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    onClick={() => openCreateWithPreset(preset.name)}
-                    className="group flex shrink-0 flex-col cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0"
-                  >
-                    <div className="relative h-21 w-16 overflow-hidden rounded-full bg-soft ring-2 ring-surface transition-transform duration-200 group-hover:scale-105">
-                      <img
-                        src={photo}
-                        alt={preset.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/10 transition group-hover:bg-black/0" />
-                    </div>
-                    <span className="max-w-16 truncate text-[11px] text-ink font-medium">{preset.name}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-
-          {/* Clean Borderless Monochrome Filter Pills (Shots 4 & 6) */}
+          {/* Clean Borderless Monochrome Filter Pills */}
           <section className="mb-5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               {FILTER_TABS.map((tab) => {
@@ -310,50 +255,33 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
               )
             : filteredTrips.length === 0
               ? (
-                  <div className="flex flex-col gap-5">
-                    <div className="flex flex-col items-start justify-between gap-4 d-card p-6 sm:flex-row sm:items-center">
-                      <div>
-                        <h2 className="m-0 text-xl font-bold tracking-tight">
-                          <span className="text-ink">{searchQuery ? '没有找到匹配的行程' : '开启你的'}</span>
-                          {!searchQuery && <span className="ml-1 text-subtle font-medium">第一段旅程</span>}
+                  <div className="flex flex-col gap-6">
+                    {searchQuery && (
+                      <div className="d-card p-6">
+                        <h2 className="m-0 text-xl text-ink font-bold tracking-tight">
+                          没有找到匹配的行程
                         </h2>
                         <p className="mb-0 mt-1 text-sm text-muted">
-                          挑选下方热门灵感一键建立路书，或输入朋友的邀请码立即加入协作。
+                          换个关键词试试，或直接新建一段旅程。
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-wrap gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => openCreateWithPreset(undefined)}
-                          className="h-10.5 d-btn-black px-5 text-xs sm:text-sm"
-                        >
-                          <Plus className="h-4 w-4" />
-                          <span>新建行程</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowJoin(true)}
-                          className="h-10.5 d-btn-white px-4.5 text-xs sm:text-sm"
-                        >
-                          <KeyRound className="h-4 w-4" />
-                          <span>输入邀请码</span>
-                        </button>
-                      </div>
-                    </div>
+                    )}
 
-                    {/* Trending Inspiration Photo Cards (Exact Shot 3 "Trending with crews"!) */}
+                    {/* Photographic Destination Cards — synced with scope filter, no duplicate circle strip */}
                     {!searchQuery && (
                       <div>
-                        <div className="mb-3 text-xs text-muted font-semibold">热门结伴灵感</div>
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                          {DESTINATION_PRESETS.slice(0, 3).map((preset) => {
+                        <div className="mb-3 flex items-center justify-between">
+                          <span className="text-xs text-muted font-semibold">热门结伴灵感</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 sm:grid-cols-2">
+                          {filteredPresets.map((preset) => {
                             const photo = getDestinationPhoto(preset.name)
                             return (
                               <button
                                 key={preset.name}
                                 type="button"
                                 onClick={() => openCreateWithPreset(preset.name)}
-                                className="group relative h-52 cursor-pointer overflow-hidden border-0 rounded-[22px] bg-soft p-0 text-left shadow-[0_6px_20px_rgba(17,17,17,0.06)] transition-transform duration-300 hover:-translate-y-1"
+                                className="group relative h-54 cursor-pointer overflow-hidden border-0 rounded-[22px] bg-soft p-0 text-left shadow-[0_6px_20px_rgba(17,17,17,0.06)] transition-transform duration-300 hover:-translate-y-1"
                               >
                                 <img
                                   src={photo}
@@ -396,7 +324,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
         </main>
       </div>
 
-      {/* Mobile Floating Black Bottom Dock + Circular + FAB (Exact Shot 1 & Shot 6!) */}
+      {/* Mobile Floating Black Bottom Dock + Circular + FAB */}
       <div className="safe-bottom pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-4 pb-2 lg:hidden">
         <div className="pointer-events-auto mx-auto max-w-360px flex items-center justify-center gap-2.5">
           <nav className="flex flex-1 items-center justify-between rounded-full bg-obsidian p-1.5 shadow-[0_14px_34px_rgba(17,17,17,0.3)]">
@@ -408,7 +336,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
               }`}
             >
               <Home className="h-4 w-4" />
-              {filter === 'all' && <span>首页</span>}
+              {filter === 'all' && <span>全部</span>}
             </button>
             <button
               type="button"
@@ -417,8 +345,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
                 filter === 'domestic' ? 'bg-white text-ink' : 'bg-transparent text-white/65'
               }`}
             >
-              <MapPin className="h-4 w-4" />
-              {filter === 'domestic' && <span>国内</span>}
+              <span>国内</span>
             </button>
             <button
               type="button"
@@ -427,12 +354,12 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
                 filter === 'international' ? 'bg-white text-ink' : 'bg-transparent text-white/65'
               }`}
             >
-              <Globe2 className="h-4 w-4" />
-              {filter === 'international' && <span>出境</span>}
+              <span>出境</span>
             </button>
             <button
               type="button"
               onClick={() => setShowJoin(true)}
+              aria-label="邀请码"
               className="flex cursor-pointer items-center justify-center border-0 rounded-full bg-transparent px-3 py-2 text-white/65"
             >
               <KeyRound className="h-4 w-4" />

@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import { Calendar, Coins, Compass, Globe2, MapPin } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
-import { COVER_THEMES } from '../../lib/constants'
+import { inferDestinationMeta } from '../../lib/constants'
 import { SheetModal } from '../ui/SheetModal'
 
 interface CreateTripModalProps {
@@ -23,20 +23,19 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
   const [baseCurrency, setBaseCurrency] = useState('CNY')
   const [timezone, setTimezone] = useState('Asia/Shanghai')
   const [countryCode, setCountryCode] = useState('CN')
-  const [coverTheme, setCoverTheme] = useState('sky')
   const [selectedPreset, setSelectedPreset] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const tripDays = Math.max(1, dates[1].startOf('day').diff(dates[0].startOf('day'), 'day') + 1)
+
   const applyPreset = useCallback((preset: typeof DESTINATION_PRESETS[number]) => {
     setSelectedPreset(preset.name)
     setCountryCode(preset.countryCode)
-    setTitle(`${preset.name} 行程`)
     setDestination(preset.name)
     setScope(preset.scope)
     setBaseCurrency(preset.baseCurrency)
     setTimezone(preset.timezone)
-    setCoverTheme(preset.coverTheme)
     setError('')
   }, [])
 
@@ -48,15 +47,25 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
       applyPreset(match)
   }, [initialPresetName, applyPreset])
 
+  function handleDestinationChange(val: string) {
+    setDestination(val)
+    setSelectedPreset('')
+    const inferred = inferDestinationMeta(val)
+    if (inferred) {
+      setScope(inferred.scope)
+      setCountryCode(inferred.countryCode)
+      setBaseCurrency(inferred.baseCurrency)
+      setTimezone(inferred.timezone)
+    }
+  }
+
   async function handleSubmit() {
-    if (!destination.trim()) {
+    const dest = destination.trim()
+    if (!dest) {
       setError('请输入目的地')
       return
     }
-    if (!title.trim()) {
-      setError('请输入行程名称')
-      return
-    }
+    const finalTitle = title.trim() || `${dest} ${tripDays}日游`
     setError('')
     setSubmitting(true)
     try {
@@ -64,15 +73,15 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
       const startDate = start.format('YYYY-MM-DD')
       const endDate = end.format('YYYY-MM-DD')
       const res = await api.createTrip({
-        title: title.trim(),
-        destination: destination.trim(),
+        title: finalTitle,
+        destination: dest,
         countryCode,
         scope,
         startDate,
         endDate: endDate < startDate ? startDate : endDate,
         baseCurrency,
         timezone: timezone.trim() || 'Asia/Shanghai',
-        coverTheme,
+        coverTheme: 'sky',
       })
       onCreated(res.trip.id)
     }
@@ -108,7 +117,7 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
           </div>
         )}
 
-        {/* Stacked Pure-White Row Cards (Exact Shot 3 Trip details!) */}
+        {/* Stacked Pure-White Row Cards */}
         <div className="flex items-center gap-3.5 d-row">
           <span className="h-9.5 w-9.5 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
             <MapPin className="h-4 w-4" />
@@ -117,8 +126,15 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
             <div className="text-[11px] text-subtle font-medium">目的地</div>
             <input
               type="text"
+              autoFocus
               value={destination}
-              onChange={e => setDestination(e.target.value)}
+              onChange={e => handleDestinationChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  handleSubmit()
+                }
+              }}
               placeholder="例如：京都 · 大阪 / 大理"
               className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
             />
@@ -135,7 +151,7 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
-              placeholder="例如：京都秋日漫游"
+              placeholder={destination.trim() ? `${destination.trim()} ${tripDays}日游` : '留空将自动命名'}
               className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
             />
           </div>
@@ -146,7 +162,13 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
             <Calendar className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">出行日期</div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-subtle font-medium">出行日期</span>
+              <span className="text-[11px] text-muted font-semibold tabular-nums">
+                {tripDays}
+                {' 天'}
+              </span>
+            </div>
             <DatePicker.RangePicker
               value={dates}
               allowClear={false}
@@ -198,6 +220,9 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
                         setBaseCurrency('CNY')
                         setTimezone('Asia/Shanghai')
                       }
+                      else if (countryCode === 'CN') {
+                        setCountryCode('')
+                      }
                     }}
                     className={`cursor-pointer border-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                       scope === s
@@ -213,8 +238,8 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
           </div>
         </div>
 
-        {/* Borderless Floating Destination Chips (Exact Shot 3 Interests chips!) */}
-        <div className="pt-2">
+        {/* Borderless Floating Destination Chips */}
+        <div className="pt-1">
           <div className="mb-2 text-xs text-muted font-medium">快捷目的地</div>
           <div className="flex flex-wrap gap-2">
             {DESTINATION_PRESETS.map((p) => {
@@ -227,30 +252,6 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
                   className={`px-3.5 py-1.5 text-xs font-semibold ${active ? 'd-pill-active' : 'd-pill-inactive'}`}
                 >
                   {p.name}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Cover Tone Swatches */}
-        <div className="pt-1">
-          <div className="mb-2 text-xs text-muted font-medium">封面色调</div>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(COVER_THEMES).map(([key, theme]) => {
-              const active = coverTheme === key
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCoverTheme(key)}
-                  className={`px-3 py-1.5 text-xs font-semibold ${active ? 'd-pill-active' : 'd-pill-inactive'}`}
-                >
-                  <span
-                    style={{ backgroundColor: theme.accent }}
-                    className="h-2.5 w-2.5 rounded-full"
-                  />
-                  <span>{theme.label}</span>
                 </button>
               )
             })}

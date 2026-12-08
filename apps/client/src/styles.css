@@ -113,6 +113,18 @@ body {
 .ant-select-dropdown .ant-select-item {
   border-radius: 11px !important;
   font-size: 13px !important;
+  color: #111111 !important;
+}
+
+.ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: #F4F5F7 !important;
+  color: #111111 !important;
+}
+
+.ant-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: #141416 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
 }
 
 .ant-picker-dropdown .ant-picker-panel-container {
