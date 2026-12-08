@@ -1,10 +1,10 @@
 import type { ItineraryItemDTO, TransitMode, TripDetailDTO } from '@travelme/shared'
 import type { GoogleRouteInfo } from '../../lib/googleMaps'
 import { buildMapUrl } from '@travelme/shared'
-import { Crosshair, Layers, Loader2, Sparkles, TramFront } from 'lucide-react'
+import { Crosshair, Loader2, Sparkles, TramFront } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatDistance, getDayColor, TRANSIT_META } from '../../lib/constants'
-import { getGoogleDirections, loadGoogleMaps, searchPlacesWithGoogle } from '../../lib/googleMaps'
+import { getGoogleDirections, loadGoogleMaps, searchPlacesSmart } from '../../lib/googleMaps'
 
 interface GoogleItineraryMapProps {
   trip: TripDetailDTO
@@ -14,7 +14,6 @@ interface GoogleItineraryMapProps {
   onSelectItem: (item: ItineraryItemDTO) => void
   onBatchGeocode: () => Promise<void>
   geocoding: boolean
-  onSwitchToLeaflet: () => void
 }
 
 interface RouteLeg {
@@ -81,7 +80,6 @@ export function GoogleItineraryMap({
   onSelectItem,
   onBatchGeocode,
   geocoding,
-  onSwitchToLeaflet,
 }: GoogleItineraryMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const gmapsRef = useRef<typeof google.maps | null>(null)
@@ -93,7 +91,8 @@ export function GoogleItineraryMap({
   const overlaysRef = useRef<google.maps.OverlayView[]>([])
 
   const [ready, setReady] = useState(false)
-  const [showTransitLayer, setShowTransitLayer] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [showTransitLayer, setShowTransitLayer] = useState(false)
   const [routeInfos, setRouteInfos] = useState<Record<string, GoogleRouteInfo>>({})
   const [loadingRoutes, setLoadingRoutes] = useState(false)
   const [fallbackCenter, setFallbackCenter] = useState<{ lat: number, lng: number } | null>(null)
@@ -156,7 +155,7 @@ export function GoogleItineraryMap({
       if (cancelled)
         return
       if (!gmaps || !containerRef.current) {
-        onSwitchToLeaflet()
+        setLoadError('无法加载 Google 地图，请检查网络或 API Key 配置')
         return
       }
       gmapsRef.current = gmaps
@@ -171,7 +170,6 @@ export function GoogleItineraryMap({
         clickableIcons: true,
       })
       const transitLayer = new gmaps.TransitLayer()
-      transitLayer.setMap(map)
 
       mapRef.current = map
       transitLayerRef.current = transitLayer
@@ -182,7 +180,7 @@ export function GoogleItineraryMap({
     return () => {
       cancelled = true
     }
-  }, [onSwitchToLeaflet])
+  }, [])
 
   // Toggle Google TransitLayer (subway & rail network)
   useEffect(() => {
@@ -192,24 +190,28 @@ export function GoogleItineraryMap({
   }, [showTransitLayer, ready])
 
   // Center on destination if no stops plotted yet
+  const plottedCountRef = useRef(plottedItems.length)
+  plottedCountRef.current = plottedItems.length
   useEffect(() => {
     if (!ready || plottedItems.length > 0 || fallbackCenter || !trip.destination)
       return
     let active = true
-    searchPlacesWithGoogle(trip.destination)
+    searchPlacesSmart(trip.destination, { countryCode: trip.countryCode })
       .then((res) => {
         if (!active || !res?.length)
           return
         const pos = { lat: res[0].lat, lng: res[0].lng }
         setFallbackCenter(pos)
-        mapRef.current?.setCenter(pos)
-        mapRef.current?.setZoom(12)
+        if (plottedCountRef.current === 0) {
+          mapRef.current?.setCenter(pos)
+          mapRef.current?.setZoom(12)
+        }
       })
       .catch(() => {})
     return () => {
       active = false
     }
-  }, [ready, plottedItems.length, fallbackCenter, trip.destination])
+  }, [ready, plottedItems.length, fallbackCenter, trip.destination, trip.countryCode])
 
   // Fetch real Google Directions for visible route legs
   useEffect(() => {
@@ -482,9 +484,17 @@ export function GoogleItineraryMap({
       <div ref={containerRef} className="h-full w-full" />
 
       {!ready && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-soft text-xs text-muted">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          <span>正在加载 Google 地图...</span>
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-soft px-4 text-center text-xs text-muted">
+          {loadError
+            ? (
+                <span>{loadError}</span>
+              )
+            : (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <span>正在加载 Google 地图...</span>
+                </>
+              )}
         </div>
       )}
 
@@ -539,16 +549,6 @@ export function GoogleItineraryMap({
           >
             <TramFront className="h-3.5 w-3.5" />
             <span>地铁网</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onSwitchToLeaflet}
-            title="切换至高德 / OSM 地图"
-            className="h-8.5 inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-surface/94 px-2.5 text-[11px] text-ink font-semibold shadow-[0_4px_16px_rgba(17,17,17,0.12)] backdrop-blur-md transition hover:bg-obsidian hover:text-white"
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Google</span>
           </button>
 
           <button

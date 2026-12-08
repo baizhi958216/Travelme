@@ -5,7 +5,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import 'dayjs/locale/zh-cn'
-import 'leaflet/dist/leaflet.css'
 import 'virtual:uno.css'
 import './styles.css'
 

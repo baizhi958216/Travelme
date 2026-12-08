@@ -73,16 +73,103 @@ function getPlacesService(gmaps: typeof google.maps): google.maps.places.PlacesS
   return new gmaps.places.PlacesService(placesContainer)
 }
 
+async function searchWithGooglePlaceNew(
+  gmaps: typeof google.maps,
+  query: string,
+): Promise<PlaceSearchResultDTO[] | null> {
+  const placesNs = gmaps.places as unknown as {
+    Place?: {
+      searchByText?: (req: {
+        textQuery: string
+        fields: string[]
+        maxResultCount?: number
+        language?: string
+      }) => Promise<{ places?: Array<{ displayName?: string, formattedAddress?: string, location?: google.maps.LatLng }> }>
+    }
+  }
+  if (!placesNs?.Place?.searchByText)
+    return null
+
+  try {
+    const { places } = await placesNs.Place.searchByText({
+      textQuery: query,
+      fields: ['displayName', 'formattedAddress', 'location'],
+      maxResultCount: 6,
+      language: 'zh-CN',
+    })
+    if (!places?.length)
+      return []
+    return places
+      .map((p) => {
+        if (!p.location)
+          return null
+        const name = (p.displayName || '').trim()
+        const address = (p.formattedAddress || '').trim()
+        if (!name)
+          return null
+        return {
+          name,
+          displayName: address ? `${name}, ${address}` : name,
+          address,
+          lat: p.location.lat(),
+          lng: p.location.lng(),
+        }
+      })
+      .filter((x): x is PlaceSearchResultDTO => x !== null)
+  }
+  catch {
+    return null
+  }
+}
+
+async function searchWithGoogleGeocoder(
+  gmaps: typeof google.maps,
+  query: string,
+  region?: string,
+): Promise<PlaceSearchResultDTO[] | null> {
+  if (!gmaps.Geocoder)
+    return null
+  const geocoder = new gmaps.Geocoder()
+  return new Promise((resolve) => {
+    geocoder.geocode(
+      {
+        address: query,
+        ...(region && /^[A-Z]{2}$/i.test(region) ? { region: region.toLowerCase() } : {}),
+      },
+      (results, status) => {
+        if (status !== gmaps.GeocoderStatus.OK || !results?.length) {
+          resolve(null)
+          return
+        }
+        const mapped = results
+          .slice(0, 5)
+          .map((r) => {
+            const loc = r.geometry?.location
+            if (!loc)
+              return null
+            const address = (r.formatted_address || '').trim()
+            const firstPart = r.address_components?.[0]?.long_name || address.split(/[,，]/)[0] || query
+            return {
+              name: firstPart.trim(),
+              displayName: address || firstPart.trim(),
+              address,
+              lat: loc.lat(),
+              lng: loc.lng(),
+            }
+          })
+          .filter((x): x is PlaceSearchResultDTO => x !== null)
+        resolve(mapped)
+      },
+    )
+  })
+}
+
 export async function searchPlacesWithGoogle(
   query: string,
-  options?: { near?: string },
+  options?: { near?: string, countryCode?: string },
 ): Promise<PlaceSearchResultDTO[] | null> {
   const gmaps = await loadGoogleMaps()
   if (!gmaps)
-    return null
-
-  const service = getPlacesService(gmaps)
-  if (!service)
     return null
 
   const nearPrefix = (options?.near || '').split(/[·,，/、\s]+/).map(s => s.trim()).filter(Boolean)[0] || ''
@@ -90,25 +177,33 @@ export async function searchPlacesWithGoogle(
     ? `${nearPrefix} ${query}`
     : query
 
-  return new Promise((resolve) => {
-    service.textSearch({ query: fullQuery }, (results, status) => {
-      if (status !== gmaps.places.PlacesServiceStatus.OK || !results?.length) {
-        if (fullQuery !== query) {
-          service.textSearch({ query }, (fallbackResults, fallbackStatus) => {
-            if (fallbackStatus !== gmaps.places.PlacesServiceStatus.OK || !fallbackResults?.length) {
-              resolve([])
-              return
-            }
-            resolve(mapGooglePlaces(fallbackResults))
-          })
+  // 1. Try Places API (New) first
+  const newRes = await searchWithGooglePlaceNew(gmaps, fullQuery)
+  if (newRes && newRes.length > 0)
+    return newRes
+
+  // 2. Try Legacy PlacesService.textSearch
+  const service = getPlacesService(gmaps)
+  if (service) {
+    const legacyRes = await new Promise<PlaceSearchResultDTO[] | null>((resolve) => {
+      service.textSearch({ query: fullQuery }, (results, status) => {
+        if (status === gmaps.places.PlacesServiceStatus.OK && results?.length) {
+          resolve(mapGooglePlaces(results))
           return
         }
-        resolve([])
-        return
-      }
-      resolve(mapGooglePlaces(results))
+        resolve(null)
+      })
     })
-  })
+    if (legacyRes && legacyRes.length > 0)
+      return legacyRes
+  }
+
+  // 3. Fallback to Google Geocoder (enabled on most Maps JS keys)
+  const geoRes = await searchWithGoogleGeocoder(gmaps, fullQuery, options?.countryCode)
+  if (geoRes && geoRes.length > 0)
+    return geoRes
+
+  return []
 }
 
 export async function searchPlacesSmart(
@@ -117,12 +212,12 @@ export async function searchPlacesSmart(
 ): Promise<PlaceSearchResultDTO[]> {
   if (hasGoogleMapsKey()) {
     try {
-      const googleRes = await searchPlacesWithGoogle(query, { near: options?.near })
+      const googleRes = await searchPlacesWithGoogle(query, options)
       if (googleRes && googleRes.length > 0)
         return googleRes
     }
     catch {
-      // fall through to backend Nominatim search
+      // fall through to backend geo-fenced search
     }
   }
   const res = await api.searchPlaces(query, options)
