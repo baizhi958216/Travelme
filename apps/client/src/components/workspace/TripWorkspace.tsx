@@ -193,7 +193,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
         lat,
         lng,
         currency: trip.baseCurrency,
-        transitMode: sortOrder > 0 ? 'subway' : 'none',
+        transitMode: 'none',
       })
       setTrip(prev => prev && !prev.items.some(i => i.id === res.item.id)
         ? { ...prev, items: [...prev.items, res.item] }
@@ -386,17 +386,18 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
 
   return (
     <div className="min-h-100dvh flex bg-canvas pb-24 lg:p-4 lg:pb-4">
-      {/* Desktop Slim Dark Obsidian Sidebar Rail (Exact Shot 2!) */}
+      {/* Desktop Slim Dark Obsidian Sidebar Rail */}
       <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-18 shrink-0 flex-col items-center justify-between rounded-[24px] bg-obsidian py-6 text-white lg:flex">
         <div className="flex flex-col items-center gap-6">
-          <button
-            type="button"
-            onClick={onBack}
-            title="返回全部行程"
-            className="h-10 w-10 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white text-ink transition hover:scale-105"
-          >
-            <ArrowLeft className="h-4.5 w-4.5" />
-          </button>
+          <Tooltip title="返回全部行程" placement="right">
+            <button
+              type="button"
+              onClick={onBack}
+              className="h-10 w-10 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white text-ink transition hover:scale-105"
+            >
+              <ArrowLeft className="h-4.5 w-4.5" />
+            </button>
+          </Tooltip>
 
           <nav className="flex flex-col items-center gap-3">
             {WORKSPACE_TABS.map((item) => {
@@ -422,16 +423,6 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
         </div>
 
         <div className="flex flex-col items-center gap-3">
-          <Tooltip title="AI 行程助手" placement="right">
-            <button
-              type="button"
-              onClick={() => setShowAiDrawer(true)}
-              className="h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white/14 text-white transition hover:bg-white hover:text-ink"
-            >
-              <Bot className="h-5 w-5" />
-            </button>
-          </Tooltip>
-
           <div
             title={user.name}
             style={{ backgroundColor: user.avatarColor || '#3B82F6' }}
@@ -477,7 +468,11 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
 
               <span className="hidden items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur-md lg:inline-flex">
                 <span className={`h-2 w-2 rounded-full ${wsConnected ? 'bg-[#4ADE80]' : 'bg-white/40'}`} />
-                <span className="tabular-nums">{wsConnected ? `${Math.max(1, presence.length)} 人在线协作` : '离线模式'}</span>
+                <span className="tabular-nums">
+                  {wsConnected
+                    ? (presence.length > 1 ? `${presence.length} 人在线协作` : '已实时同步')
+                    : '离线模式'}
+                </span>
               </span>
 
               <div className="flex items-center gap-2">

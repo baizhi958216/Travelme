@@ -66,8 +66,9 @@ export function ItemModal({
   }
 
   async function handleSubmit() {
-    if (!title.trim()) {
-      setError('请输入安排名称')
+    const resolvedTitle = title.trim() || locationName.trim()
+    if (!resolvedTitle) {
+      setError('请输入地点或安排名称')
       return
     }
     setError('')
@@ -77,12 +78,12 @@ export function ItemModal({
         {
           dayIndex: editingItem ? editingItem.dayIndex : dayIndex,
           sortOrder: editingItem ? editingItem.sortOrder : defaultSortOrder,
-          title: title.trim(),
+          title: resolvedTitle,
           category,
           startTime: startTime ? startTime.format('HH:mm') : '',
           endTime: endTime ? endTime.format('HH:mm') : '',
           timezone,
-          locationName: locationName.trim(),
+          locationName: locationName.trim() || resolvedTitle,
           address: address.trim(),
           lat,
           lng,
@@ -148,33 +149,17 @@ export function ItemModal({
 
         <div className="flex items-center gap-3.5 d-row">
           <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <Compass className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">安排名称</div>
-            <input
-              type="text"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder="例如：清水寺游览 / 航班 CA927"
-              className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3.5 d-row">
-          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
             <MapPin className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">地点位置（搜索自动标点到地图）</div>
+            <div className="text-[11px] text-subtle font-medium">地点位置</div>
             <PlaceSearchInput
               value={locationName}
               lat={lat}
               lng={lng}
               near={destination}
               countryCode={countryCode}
-              placeholder="输入景点/车站/酒店名，点击定位"
+              placeholder="搜景点、餐厅、车站或酒店..."
               onChangeText={setLocationName}
               onSelectPlace={handleSelectPlace}
               onClearCoords={() => {
@@ -185,14 +170,29 @@ export function ItemModal({
           </div>
         </div>
 
-        {/* Transit from previous stop */}
+        <div className="flex items-center gap-3.5 d-row">
+          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
+            <Compass className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] text-subtle font-medium">安排名称</div>
+            <input
+              type="text"
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              placeholder={locationName.trim() || '例如：浅草寺 / 航班 CA927'}
+              className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
+            />
+          </div>
+        </div>
+
         <div className="flex flex-col gap-2.5 d-row">
           <div className="flex items-center gap-3">
             <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
               <Route className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">从上一站前往的交通方式（将在地图路径标注）</div>
+              <div className="text-[11px] text-subtle font-medium">前往交通</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {TRANSIT_OPTIONS.map((mode) => {
                   const meta = TRANSIT_META[mode]
@@ -223,7 +223,7 @@ export function ItemModal({
                 type="text"
                 value={transitDetail}
                 onChange={e => setTransitDetail(e.target.value)}
-                placeholder="例如：地铁2号线（2站）/ 沿鸭川步行"
+                placeholder="例如：银座线 3 站"
                 className="border-0 rounded-xl bg-canvas px-3 py-2 text-xs text-ink font-medium outline-none sm:col-span-2 placeholder:text-subtle/80"
               />
               <input
@@ -253,7 +253,7 @@ export function ItemModal({
               <Clock className="h-4 w-4 text-subtle" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">结束时间（选填）</div>
+              <div className="text-[11px] text-subtle font-medium">结束时间</div>
               <TimePicker format="HH:mm" value={endTime} onChange={setEndTime} className="w-full" placeholder="选填" />
             </div>
           </div>
@@ -296,12 +296,12 @@ export function ItemModal({
             <FileText className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">路书笔记 / 备注说明</div>
+            <div className="text-[11px] text-subtle font-medium">路书笔记</div>
             <textarea
-              rows={3}
+              rows={2}
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              placeholder="写下路线贴士、预约信息、拍照机位或美食推荐..."
+              placeholder="路线贴士、预约信息、拍照机位..."
               className="mt-0.5 w-full resize-none border-0 bg-transparent p-0 text-sm text-ink font-medium outline-none placeholder:text-subtle/70 placeholder:font-normal"
             />
           </div>

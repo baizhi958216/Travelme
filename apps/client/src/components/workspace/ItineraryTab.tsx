@@ -344,8 +344,8 @@ function QuickPlaceAddBar({
         )}
       </form>
 
-      {open && (searching || suggestions.length > 0) && (
-        <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-56 overflow-y-auto border border-border rounded-2xl bg-surface p-1.5 shadow-[0_14px_34px_rgba(17,17,17,0.14)]">
+      {open && (searching || suggestions.length > 0 || text.trim().length >= 2) && (
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-60 overflow-y-auto border border-border rounded-2xl bg-surface p-1.5 shadow-[0_18px_40px_rgba(17,17,17,0.18)] ring-1 ring-ink/5">
           {searching && suggestions.length === 0
             ? (
                 <div className="flex items-center justify-center gap-2 py-3 text-xs text-muted">
@@ -353,27 +353,44 @@ function QuickPlaceAddBar({
                   <span>正在查找地图地点...</span>
                 </div>
               )
-            : (
-                <>
-                  {suggestions.map(place => (
-                    <button
-                      key={`${place.lat}-${place.lng}-${place.displayName}`}
-                      type="button"
-                      onClick={() => submitText(place)}
-                      className="w-full flex cursor-pointer items-start gap-2.5 border-0 rounded-xl bg-transparent px-2.5 py-2 text-left transition hover:bg-canvas"
-                    >
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#059669]" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs text-ink font-semibold">{place.name}</div>
-                        <div className="truncate text-[11px] text-muted">{place.address}</div>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-canvas px-2 py-0.5 text-[10px] text-muted font-medium">
-                        选此地点
-                      </span>
-                    </button>
-                  ))}
-                </>
-              )}
+            : suggestions.length === 0
+              ? (
+                  <button
+                    type="button"
+                    onClick={() => submitText()}
+                    className="w-full flex cursor-pointer items-center justify-between gap-2 border-0 rounded-xl bg-transparent px-3 py-2.5 text-left text-xs text-muted transition hover:bg-canvas hover:text-ink"
+                  >
+                    <span className="truncate">
+                      未搜到精确坐标，直接添加「
+                      <strong className="text-ink">{text.trim()}</strong>
+                      」
+                    </span>
+                    <span className="shrink-0 rounded-full bg-obsidian px-2.5 py-0.5 text-[10px] text-white font-semibold">
+                      直接加入
+                    </span>
+                  </button>
+                )
+              : (
+                  <>
+                    {suggestions.map(place => (
+                      <button
+                        key={`${place.lat}-${place.lng}-${place.displayName}`}
+                        type="button"
+                        onClick={() => submitText(place)}
+                        className="w-full flex cursor-pointer items-start gap-2.5 border-0 rounded-xl bg-transparent px-2.5 py-2 text-left transition hover:bg-canvas"
+                      >
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#059669]" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs text-ink font-semibold">{place.name}</div>
+                          <div className="truncate text-[11px] text-muted">{place.address}</div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-canvas px-2 py-0.5 text-[10px] text-muted font-medium">
+                          选此地点
+                        </span>
+                      </button>
+                    ))}
+                  </>
+                )}
         </div>
       )}
     </div>
