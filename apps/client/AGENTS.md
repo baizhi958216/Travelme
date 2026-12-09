@@ -17,11 +17,10 @@
 
 ## 设计系统与样式规范
 
-TravelMe 采用温暖柔和的纸感插画风（奶油底色 + 圆角卡片 + 莫兰迪自然色系）。编写 UI 时优先复用 `uno.config.ts` 中已定义的语义 Token 与快捷类，避免随意引入刺眼色值或原生未样式化控件：
+**编写或修改任何 UI、组件、样式、弹窗或文案前，必须先阅读根目录 [DESIGN.md](../../DESIGN.md)（UI 工艺与「去 AI 味」规范）。**
 
-- **背景与文字色**：`bg-canvas` (`#FAF8F5`)、`bg-surface` (`#FFFFFF`)、`bg-cream` (`#F4EFE7`)、`border-border` (`#EAE3D8`)、`text-ink` (`#2D2A26`)、`text-muted` (`#7B746A`)。
-- **主题强调色**（均含 `DEFAULT` / `soft` / `dark`）：`sage`（主操作绿）、`sky`、`apricot`、`sakura`、`lavender`。
-- **内置快捷类**：`card-soft`、`btn-primary`、`btn-secondary`、`input-soft`。
+- **以实时代码为唯一事实源**：视觉风格会随迭代演进，写样式前先查看 `uno.config.ts`（语义色板、字体与快捷类）与 `src/styles.css`（全局样式、Ant Design v6 / Leaflet 统一覆写），优先复用现有 Token 与快捷类，不要硬编码冲突色值或另起一套平行风格。
+- **避免 AI 模板味**：严禁引入背景模糊彩色光斑、低幼手写 SVG 简笔画、无意义 `Sparkles` 图标、卡片套卡片、未格式化的金额数字，以及裸露内部技术字段（如环境变量名、模型名、IANA 时区 ID）。
 
 ## 编写规范
 

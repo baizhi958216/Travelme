@@ -24,8 +24,10 @@
    - 在 `lib/api.ts` 更新请求参数与返回类型。
    - 如新增了 WS 事件，在 `hooks/useTripSync.ts` 与工作区状态更新逻辑中接入。
 5. **前端 UI**
-   - 在 `components/workspace/*` 或 `components/trips/*` 中更新表单弹窗与列表展示，复用 `uno.config.ts` 的主题 Token 与快捷类。
-6. **全量验证**
+   - 先对照 `DESIGN.md`，在 `components/workspace/*` 或 `components/trips/*` 中更新表单弹窗与列表展示，复用 `uno.config.ts` 的实时主题 Token 与快捷类。
+6. **文档同步**
+   - 如新增/修改了数据表字段、REST 路由、WS 事件或环境变量，同步更新 `docs/agent/architecture.md`（以及涉及的 `AGENTS.md` / `DESIGN.md`）。
+7. **全量验证**
    - 运行 `pnpm verify`（`pnpm build && pnpm lint`）。
 
 ---
@@ -40,8 +42,9 @@
    - 在 `apps/server/src/routes/ai.ts` 挂载接口。
    - 必须按顺序执行：角色权限校验 → `checkAiRateLimit(user.id)`（429）→ Zod 校验（400）→ 业务调用（失败返回 502 + 中文错误信息）。
    - 如果 AI 会写入行程数据，写入后同样要更新 `trips.updatedAt` 并广播 `collabHub.broadcast(tripId, ...)`（`actorName` 标注 `${user.name} (AI)`）。
-4. **前端入口**：在 `apps/client/src/lib/api.ts` 添加方法，并在 `apps/client/src/components/workspace/AiDrawer.tsx`（或相关组件）中接入加载态与错误提示。
-5. **全量验证**：运行 `pnpm verify`。
+4. **前端入口**：对照 `DESIGN.md`，在 `apps/client/src/lib/api.ts` 添加方法，并在 `apps/client/src/components/workspace/AiDrawer.tsx`（或相关组件）中接入加载态与自然的用户态错误提示。
+5. **文档同步**：如新增 AI 路由或环境变量，同步更新 `docs/agent/architecture.md`、`.env.example` 与 `docker-compose.yml`。
+6. **全量验证**：运行 `pnpm verify`。
 
 ---
 
@@ -62,8 +65,9 @@
 
 1. 先检查是否改过 `packages/shared` 但忘了运行 `pnpm build:shared`。
 2. 检查 `apps/server` 或 `packages/shared` 中新增的相对 `import` 是否遗漏 `.js` 扩展名。
-3. 运行 `pnpm lint:fix` 自动修复单引号、分号、导入排序、UnoCSS 类名排序等风格问题。
-4. 运行最终闸门：
+3. 检查本次改动是否影响了架构、路由、表结构、命令、目录或视觉体系；如有，**同步更新 `docs/agent/*`、`AGENTS.md`（含子包）与 `DESIGN.md`**。
+4. 运行 `pnpm lint:fix` 自动修复单引号、分号、导入排序、UnoCSS 类名排序等风格问题。
+5. 运行最终闸门：
    ```bash
    pnpm verify
    ```
