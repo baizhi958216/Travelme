@@ -1,10 +1,10 @@
-import type { ActivityCategory, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode } from '@travelme/shared'
+import type { ActivityCategory, ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode } from '@travelme/shared'
 import type { Dayjs } from 'dayjs'
 import { InputNumber, TimePicker } from 'antd'
 import dayjs from 'dayjs'
-import { Clock, Compass, FileText, MapPin, Route, Ticket, Wallet } from 'lucide-react'
+import { CircleCheck, Clock, Compass, FileText, MapPin, Route, Ticket, Wallet } from 'lucide-react'
 import { useState } from 'react'
-import { ACTIVITY_META, TRANSIT_META } from '../../lib/constants'
+import { ACTIVITY_META, ACTIVITY_STATUS_META, ACTIVITY_STATUS_OPTIONS, TRANSIT_META } from '../../lib/constants'
 import { SheetModal } from '../ui/SheetModal'
 import { PlaceSearchInput } from './PlaceSearchInput'
 
@@ -34,6 +34,7 @@ export function ItemModal({
   onSave,
 }: ItemModalProps) {
   const [category, setCategory] = useState<ActivityCategory>(editingItem?.category || 'sightseeing')
+  const [status, setStatus] = useState<ActivityStatus>(editingItem?.status || 'none')
   const [title, setTitle] = useState(editingItem?.title || '')
   const [startTime, setStartTime] = useState<Dayjs | null>(
     () => (editingItem?.startTime ? dayjs(editingItem.startTime, 'HH:mm') : dayjs('10:00', 'HH:mm')),
@@ -80,6 +81,7 @@ export function ItemModal({
           sortOrder: editingItem ? editingItem.sortOrder : defaultSortOrder,
           title: resolvedTitle,
           category,
+          status,
           startTime: startTime ? startTime.format('HH:mm') : '',
           endTime: endTime ? endTime.format('HH:mm') : '',
           timezone,
@@ -183,6 +185,41 @@ export function ItemModal({
               placeholder={locationName.trim() || '例如：浅草寺 / 航班 CA927'}
               className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
             />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3.5 d-row">
+          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
+            <CircleCheck className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] text-subtle font-medium">预订 / 确认状态</div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {ACTIVITY_STATUS_OPTIONS.map((st) => {
+                const meta = ACTIVITY_STATUS_META[st]
+                const active = status === st
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatus(st)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? 'bg-obsidian text-white'
+                        : 'bg-canvas text-muted hover:text-ink'
+                    }`}
+                  >
+                    {st !== 'none' && (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: active ? '#FFFFFF' : meta.dotColor }}
+                      />
+                    )}
+                    <span>{meta.label}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
 

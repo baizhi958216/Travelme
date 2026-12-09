@@ -40,6 +40,7 @@ export function toItemDTO(row: typeof itineraryItems.$inferSelect): ItineraryIte
     sortOrder: row.sortOrder,
     title: row.title,
     category: row.category as ItineraryItemDTO['category'],
+    status: (row.status || 'none') as ItineraryItemDTO['status'],
     startTime: row.startTime,
     endTime: row.endTime,
     timezone: row.timezone,

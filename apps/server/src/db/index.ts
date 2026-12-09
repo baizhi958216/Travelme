@@ -67,6 +67,7 @@ export async function ensureSchema(): Promise<void> {
       sort_order INTEGER NOT NULL DEFAULT 0,
       title TEXT NOT NULL,
       category TEXT NOT NULL DEFAULT 'sightseeing',
+      status TEXT NOT NULL DEFAULT 'none',
       start_time TEXT NOT NULL DEFAULT '',
       end_time TEXT NOT NULL DEFAULT '',
       timezone TEXT NOT NULL DEFAULT '',
@@ -88,6 +89,7 @@ export async function ensureSchema(): Promise<void> {
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_mode TEXT NOT NULL DEFAULT 'none';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_detail TEXT NOT NULL DEFAULT '';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_duration TEXT NOT NULL DEFAULT '';
+    ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'none';
 
     CREATE INDEX IF NOT EXISTS idx_itinerary_trip_day ON itinerary_items(trip_id, day_index, sort_order);
 

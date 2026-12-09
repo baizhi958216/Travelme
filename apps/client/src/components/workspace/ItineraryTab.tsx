@@ -1,4 +1,4 @@
-import type { ItineraryItemDTO, PlaceSearchResultDTO, TransitMode, TripDetailDTO } from '@travelme/shared'
+import type { ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode, TripDetailDTO } from '@travelme/shared'
 import type { MenuProps } from 'antd'
 import { buildMapUrl, getDateForDayIndex, getTripDayCount } from '@travelme/shared'
 import { Dropdown } from 'antd'
@@ -8,6 +8,8 @@ import {
   ArrowUp,
   BookOpen,
   Check,
+  ChevronDown,
+  CircleCheck,
   Clock,
   Loader2,
   Map as MapIcon,
@@ -20,7 +22,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ACTIVITY_META, formatMoney, getDayColor, TRANSIT_META } from '../../lib/constants'
+import { ACTIVITY_META, ACTIVITY_STATUS_META, ACTIVITY_STATUS_OPTIONS, formatMoney, getDayColor, TRANSIT_META } from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
 import { ItineraryMap } from './ItineraryMap'
 import { PlaceSearchInput } from './PlaceSearchInput'
@@ -452,13 +454,37 @@ function DocumentStopCard({
 
   const meta = ACTIVITY_META[item.category] ?? ACTIVITY_META.other
   const Icon = meta.icon
+  const status: ActivityStatus = item.status && item.status in ACTIVITY_STATUS_META ? item.status : 'none'
+  const statusMeta = ACTIVITY_STATUS_META[status]
   const hasCoords = item.lat != null && item.lng != null
   const mapUrl = item.locationName || hasCoords
     ? buildMapUrl({ scope: trip.scope, locationName: item.locationName || item.title, lat: item.lat, lng: item.lng })
     : ''
 
+  const statusMenuItems: MenuProps['items'] = ACTIVITY_STATUS_OPTIONS.map((st) => {
+    const stMeta = ACTIVITY_STATUS_META[st]
+    return {
+      key: `status-${st}`,
+      label: (
+        <span className="inline-flex items-center gap-2">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: stMeta.dotColor }}
+          />
+          <span>{st === 'none' ? '清除状态' : stMeta.label}</span>
+          {status === st && <Check className="ml-1 h-3 w-3 text-ink" />}
+        </span>
+      ),
+      onClick: () => {
+        if (st !== status)
+          onPatch({ status: st })
+      },
+    }
+  })
+
   const menuItems: MenuProps['items'] = [
     { key: 'edit', icon: <Pencil className="h-3.5 w-3.5" />, label: '更多设置（分类/预算/预订号）', onClick: onEditModal },
+    { key: 'status', icon: <CircleCheck className="h-3.5 w-3.5" />, label: '标记状态', children: statusMenuItems },
     { key: 'up', icon: <ArrowUp className="h-3.5 w-3.5" />, label: '上移一位', disabled: isFirst, onClick: onMoveUp },
     { key: 'down', icon: <ArrowDown className="h-3.5 w-3.5" />, label: '下移一位', disabled: isLast, onClick: onMoveDown },
     { type: 'divider' },
@@ -535,7 +561,9 @@ function DocumentStopCard({
                 if (e.key === 'Enter')
                   (e.target as HTMLInputElement).blur()
               }}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[15px] text-ink font-bold outline-none focus:underline focus:decoration-border focus:underline-offset-4"
+              className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-[15px] font-bold outline-none focus:underline focus:decoration-border focus:underline-offset-4 ${
+                status === 'done' ? 'text-muted line-through' : 'text-ink'
+              }`}
             />
 
             <span className="hidden items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted font-medium sm:inline-flex">
@@ -617,6 +645,29 @@ function DocumentStopCard({
                     )}
                   </button>
                 )}
+
+            <Dropdown menu={{ items: statusMenuItems }} trigger={['click']} placement="bottomLeft">
+              <button
+                type="button"
+                onClick={e => e.stopPropagation()}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
+                  status === 'none'
+                    ? 'bg-transparent text-subtle opacity-0 hover:bg-canvas hover:text-ink group-hover:opacity-100'
+                    : `${statusMeta.badgeClass} hover:opacity-85`
+                }`}
+              >
+                {status === 'done'
+                  ? <Check className="h-3 w-3 shrink-0" />
+                  : (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: statusMeta.dotColor }}
+                      />
+                    )}
+                <span>{status === 'none' ? '状态' : statusMeta.label}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
+              </button>
+            </Dropdown>
 
             {item.bookingRef && (
               <span className="rounded-md bg-canvas px-2 py-0.5 text-[11px] text-ink font-mono">

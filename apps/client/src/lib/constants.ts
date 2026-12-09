@@ -1,4 +1,4 @@
-import type { ActivityCategory, ChecklistCategory, TransitMode, TripScope } from '@travelme/shared'
+import type { ActivityCategory, ActivityStatus, ChecklistCategory, TransitMode, TripScope } from '@travelme/shared'
 import type { LucideIcon } from 'lucide-react'
 import { getCurrencyInfo } from '@travelme/shared'
 import {
@@ -228,6 +228,40 @@ export const ACTIVITY_META: Record<ActivityCategory, { label: string, icon: Luci
   transport: { label: '交通', icon: Car },
   other: { label: '其他', icon: Compass },
 }
+
+export const ACTIVITY_STATUS_META: Record<ActivityStatus, {
+  label: string
+  dotColor: string
+  badgeClass: string
+}> = {
+  none: {
+    label: '不标注',
+    dotColor: '#A1A1AA',
+    badgeClass: 'bg-canvas text-muted',
+  },
+  to_book: {
+    label: '待预订',
+    dotColor: '#EA580C',
+    badgeClass: 'bg-[#FFF7ED] text-[#C2410C]',
+  },
+  to_confirm: {
+    label: '待确认',
+    dotColor: '#CA8A04',
+    badgeClass: 'bg-[#FEFCE8] text-[#A16207]',
+  },
+  confirmed: {
+    label: '已确认',
+    dotColor: '#059669',
+    badgeClass: 'bg-[#ECFDF5] text-[#047857]',
+  },
+  done: {
+    label: '已完成',
+    dotColor: '#52525B',
+    badgeClass: 'bg-soft text-muted',
+  },
+}
+
+export const ACTIVITY_STATUS_OPTIONS: ActivityStatus[] = ['none', 'to_book', 'to_confirm', 'confirmed', 'done']
 
 export const TRANSIT_META: Record<TransitMode, {
   label: string

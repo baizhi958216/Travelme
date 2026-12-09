@@ -62,6 +62,7 @@ export const itineraryItems = pgTable('itinerary_items', {
   sortOrder: integer('sort_order').notNull().default(0),
   title: text('title').notNull(),
   category: text('category').notNull().default('sightseeing'),
+  status: text('status').notNull().default('none'),
   startTime: text('start_time').notNull().default(''),
   endTime: text('end_time').notNull().default(''),
   timezone: text('timezone').notNull().default(''),

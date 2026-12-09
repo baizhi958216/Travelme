@@ -18,6 +18,15 @@ export const ActivityCategorySchema = z.enum([
 ])
 export type ActivityCategory = z.infer<typeof ActivityCategorySchema>
 
+export const ActivityStatusSchema = z.enum([
+  'none',
+  'to_book',
+  'to_confirm',
+  'confirmed',
+  'done',
+])
+export type ActivityStatus = z.infer<typeof ActivityStatusSchema>
+
 export const TransitModeSchema = z.enum([
   'none',
   'walk',
@@ -71,6 +80,7 @@ export const CreateItemSchema = z.object({
   sortOrder: z.number().int().min(0).default(0),
   title: z.string().min(1, '请输入活动名称').max(120),
   category: ActivityCategorySchema.default('sightseeing'),
+  status: ActivityStatusSchema.optional().default('none'),
   startTime: z.string().max(10).optional().default(''),
   endTime: z.string().max(10).optional().default(''),
   timezone: z.string().optional().default(''),
@@ -163,6 +173,7 @@ export interface ItineraryItemDTO {
   sortOrder: number
   title: string
   category: ActivityCategory
+  status: ActivityStatus
   startTime: string
   endTime: string
   timezone: string
