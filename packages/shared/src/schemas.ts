@@ -70,6 +70,7 @@ export const CreateTripSchema = z.object({
   baseCurrency: z.string().min(3).max(3).default('CNY'),
   timezone: z.string().min(2).default('Asia/Shanghai'),
   coverTheme: z.string().default('sakura'),
+  coverUrl: z.string().max(1000).optional().default(''),
   notes: z.string().max(1000).optional().default(''),
 })
 
@@ -146,6 +147,12 @@ export interface TripMemberDTO {
   user: UserPublic
 }
 
+export interface TripMemberPreviewDTO {
+  id: string
+  name: string
+  avatarColor: string
+}
+
 export interface TripDTO {
   id: string
   title: string
@@ -157,6 +164,7 @@ export interface TripDTO {
   baseCurrency: string
   timezone: string
   coverTheme: string
+  coverUrl: string
   inviteCode: string
   notes: string
   createdBy: string
@@ -164,6 +172,7 @@ export interface TripDTO {
   updatedAt: string
   role?: MemberRole
   memberCount?: number
+  memberPreviews?: TripMemberPreviewDTO[]
 }
 
 export interface ItineraryItemDTO {
@@ -205,6 +214,28 @@ export interface RouteSegmentDTO {
   distanceMeters: number
   durationSeconds: number
   source: 'osrm' | 'straight'
+}
+
+export interface ExchangeRatesDTO {
+  base: 'CNY'
+  ratesToCNY: Record<string, number>
+  source: 'live' | 'fallback'
+  updatedAt: string
+}
+
+export interface DestinationMetaDTO {
+  scope: TripScope
+  countryCode: string
+  baseCurrency: string
+  timezone: string
+  lat?: number
+  lng?: number
+}
+
+export interface DestinationPhotoDTO {
+  url: string
+  source: 'unsplash' | 'wikimedia' | 'fallback'
+  attribution?: string
 }
 
 export interface ExpenseDTO {

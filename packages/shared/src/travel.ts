@@ -12,12 +12,20 @@ export const CURRENCIES: CurrencyInfo[] = [
   { code: 'EUR', symbol: '€', name: '欧元', rateToCNY: 7.82 },
   { code: 'GBP', symbol: '£', name: '英镑', rateToCNY: 9.18 },
   { code: 'HKD', symbol: 'HK$', name: '港币', rateToCNY: 0.93 },
+  { code: 'MOP', symbol: 'MOP$', name: '澳门元', rateToCNY: 0.90 },
   { code: 'TWD', symbol: 'NT$', name: '新台币', rateToCNY: 0.22 },
   { code: 'KRW', symbol: '₩', name: '韩元', rateToCNY: 0.0052 },
   { code: 'THB', symbol: '฿', name: '泰铢', rateToCNY: 0.21 },
   { code: 'SGD', symbol: 'S$', name: '新加坡元', rateToCNY: 5.38 },
+  { code: 'MYR', symbol: 'RM', name: '马来西亚林吉特', rateToCNY: 1.62 },
   { code: 'AUD', symbol: 'A$', name: '澳元', rateToCNY: 4.72 },
+  { code: 'NZD', symbol: 'NZ$', name: '新西兰元', rateToCNY: 4.30 },
+  { code: 'CAD', symbol: 'CA$', name: '加拿大元', rateToCNY: 5.20 },
   { code: 'CHF', symbol: 'CHF', name: '瑞士法郎', rateToCNY: 8.18 },
+  { code: 'VND', symbol: '₫', name: '越南盾', rateToCNY: 0.00028 },
+  { code: 'IDR', symbol: 'Rp', name: '印尼盾', rateToCNY: 0.00045 },
+  { code: 'PHP', symbol: '₱', name: '菲律宾比索', rateToCNY: 0.125 },
+  { code: 'AED', symbol: 'AED', name: '阿联酋迪拉姆', rateToCNY: 1.97 },
 ]
 
 export function getCurrencyInfo(code: string): CurrencyInfo {
@@ -25,14 +33,22 @@ export function getCurrencyInfo(code: string): CurrencyInfo {
 }
 
 /**
- * Convert 1 unit of `from` currency into `to` currency using baseline rates.
+ * Convert 1 unit of `from` currency into `to` currency.
+ * Uses `ratesToCNY` (live rates map where value = 1 unit in CNY) when available,
+ * falling back to built-in baseline rates.
  */
-export function getExchangeRate(from: string, to: string): number {
+export function getExchangeRate(
+  from: string,
+  to: string,
+  ratesToCNY?: Record<string, number> | null,
+): number {
   if (from === to)
     return 1
-  const fromInfo = getCurrencyInfo(from)
-  const toInfo = getCurrencyInfo(to)
-  return Number((fromInfo.rateToCNY / toInfo.rateToCNY).toFixed(6))
+  const fromRate = ratesToCNY?.[from] ?? getCurrencyInfo(from).rateToCNY
+  const toRate = ratesToCNY?.[to] ?? getCurrencyInfo(to).rateToCNY
+  if (!Number.isFinite(fromRate) || !Number.isFinite(toRate) || toRate <= 0)
+    return 1
+  return Number((fromRate / toRate).toFixed(6))
 }
 
 export interface SettlementTransfer {
