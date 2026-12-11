@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { db } from '../db/index.js'
 import { expenses, trips } from '../db/schema.js'
 import { toExpenseDTO } from '../lib/mappers.js'
+import { getLiveExchangeRates } from '../lib/rates.js'
 import { canEditRole, getTripRole, requireAuth } from '../middleware/auth.js'
 import { collabHub } from '../ws.js'
 
@@ -27,7 +28,11 @@ expenseRoutes.post('/', async (c) => {
   if (!trip)
     return c.json({ error: '行程不存在' }, 404)
 
-  const rate = parsed.data.exchangeRate ?? getExchangeRate(parsed.data.currency, trip.baseCurrency)
+  let rate = parsed.data.exchangeRate
+  if (rate == null) {
+    const liveRates = await getLiveExchangeRates()
+    rate = getExchangeRate(parsed.data.currency, trip.baseCurrency, liveRates.ratesToCNY)
+  }
   const baseAmount = Math.round(parsed.data.amount * rate * 100) / 100
 
   const [created] = await db
