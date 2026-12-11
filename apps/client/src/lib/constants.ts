@@ -1,4 +1,4 @@
-import type { ActivityCategory, ActivityStatus, ChecklistCategory, TransitMode, TripScope } from '@travelme/shared'
+import type { ActivityCategory, ActivityStatus, ChecklistCategory, TransitMode } from '@travelme/shared'
 import type { LucideIcon } from 'lucide-react'
 import { getCurrencyInfo } from '@travelme/shared'
 import {
@@ -51,137 +51,6 @@ export const COVER_THEMES: Record<string, { gradient: string, accent: string, la
   },
 }
 
-interface DestinationPhotoRule {
-  keywords: string[]
-  url: string
-}
-
-const DESTINATION_PHOTOS: DestinationPhotoRule[] = [
-  {
-    keywords: ['东京', 'tokyo', '涩谷', '新宿', '秋叶原', '浅草', '横滨'],
-    url: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['京都', '大阪', '日本', '岚山', '富士', '关西', '北海道', '冲绳', 'kyoto', 'osaka'],
-    url: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['大理', '丽江', '云南', '洱海', '玉龙', '香格里拉', '昆明'],
-    url: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['成都', '九寨沟', '川西', '四川', '桂林', '杭州'],
-    url: 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['阿勒泰', '伊犁', '新疆', '西藏', '青海', '拉萨'],
-    url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['巴黎', '法国', '南法', '欧洲', '瑞士', '意大利', 'paris', 'france', 'rome', 'italy'],
-    url: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['曼谷', '清迈', '泰国', '普吉', '巴厘', '海岛', '三亚', 'bangkok', 'thailand', 'bali'],
-    url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['新加坡', 'singapore'],
-    url: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['首尔', '济州', '韩国', '釜山', 'seoul', 'korea'],
-    url: 'https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    keywords: ['北京', '长城', 'beijing'],
-    url: 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=1400&q=85',
-  },
-]
-
-export interface InferredDestinationMeta {
-  scope: TripScope
-  countryCode: string
-  baseCurrency: string
-  timezone: string
-}
-
-const DESTINATION_INFER_RULES: Array<{ keywords: string[], meta: InferredDestinationMeta }> = [
-  {
-    keywords: ['东京', '京都', '大阪', '北海道', '札幌', '冲绳', '福冈', '奈良', '日本', 'tokyo', 'kyoto', 'osaka', 'japan'],
-    meta: { scope: 'international', countryCode: 'JP', baseCurrency: 'JPY', timezone: 'Asia/Tokyo' },
-  },
-  {
-    keywords: ['首尔', '济州', '釜山', '韩国', 'seoul', 'jeju', 'korea'],
-    meta: { scope: 'international', countryCode: 'KR', baseCurrency: 'KRW', timezone: 'Asia/Seoul' },
-  },
-  {
-    keywords: ['曼谷', '清迈', '普吉', '芭提雅', '泰国', 'bangkok', 'thailand', 'phuket'],
-    meta: { scope: 'international', countryCode: 'TH', baseCurrency: 'THB', timezone: 'Asia/Bangkok' },
-  },
-  {
-    keywords: ['新加坡', 'singapore'],
-    meta: { scope: 'international', countryCode: 'SG', baseCurrency: 'SGD', timezone: 'Asia/Singapore' },
-  },
-  {
-    keywords: ['吉隆坡', '槟城', '沙巴', '马来西亚', 'malaysia'],
-    meta: { scope: 'international', countryCode: 'MY', baseCurrency: 'MYR', timezone: 'Asia/Kuala_Lumpur' },
-  },
-  {
-    keywords: ['巴黎', '南法', '法国', '意大利', '罗马', '威尼斯', '米兰', '西班牙', '德国', '荷兰', 'paris', 'france', 'italy', 'europe'],
-    meta: { scope: 'international', countryCode: 'FR', baseCurrency: 'EUR', timezone: 'Europe/Paris' },
-  },
-  {
-    keywords: ['伦敦', '英国', '苏格兰', 'london', 'uk'],
-    meta: { scope: 'international', countryCode: 'GB', baseCurrency: 'GBP', timezone: 'Europe/London' },
-  },
-  {
-    keywords: ['瑞士', '苏黎世', '因特拉肯', 'switzerland'],
-    meta: { scope: 'international', countryCode: 'CH', baseCurrency: 'CHF', timezone: 'Europe/Zurich' },
-  },
-  {
-    keywords: ['纽约', '洛杉矶', '旧金山', '美国', '夏威夷', 'new york', 'los angeles', 'usa'],
-    meta: { scope: 'international', countryCode: 'US', baseCurrency: 'USD', timezone: 'America/New_York' },
-  },
-  {
-    keywords: ['悉尼', '墨尔本', '澳大利亚', '澳洲', 'sydney', 'melbourne', 'australia'],
-    meta: { scope: 'international', countryCode: 'AU', baseCurrency: 'AUD', timezone: 'Australia/Sydney' },
-  },
-  {
-    keywords: ['香港', 'hong kong'],
-    meta: { scope: 'domestic', countryCode: 'HK', baseCurrency: 'HKD', timezone: 'Asia/Hong_Kong' },
-  },
-  {
-    keywords: ['澳门', 'macau'],
-    meta: { scope: 'domestic', countryCode: 'MO', baseCurrency: 'MOP', timezone: 'Asia/Macau' },
-  },
-  {
-    keywords: ['台北', '台湾', '高雄', '垦丁', 'taipei', 'taiwan'],
-    meta: { scope: 'domestic', countryCode: 'TW', baseCurrency: 'TWD', timezone: 'Asia/Taipei' },
-  },
-  {
-    keywords: ['大理', '丽江', '云南', '成都', '九寨沟', '阿勒泰', '伊犁', '新疆', '西藏', '北京', '上海', '广州', '深圳', '杭州', '西安', '重庆', '三亚', '厦门', '青岛', '长沙', '武汉', '南京', '苏州', '桂林'],
-    meta: { scope: 'domestic', countryCode: 'CN', baseCurrency: 'CNY', timezone: 'Asia/Shanghai' },
-  },
-]
-
-export function inferDestinationMeta(destination: string): InferredDestinationMeta | null {
-  const lower = destination.trim().toLowerCase()
-  if (!lower)
-    return null
-  for (const rule of DESTINATION_INFER_RULES) {
-    if (rule.keywords.some(k => lower.includes(k)))
-      return rule.meta
-  }
-  return null
-}
-
-const FALLBACK_TRAVEL_PHOTOS = [
-  'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1400&q=85',
-  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1400&q=85',
-  'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=85',
-]
-
 export const AUTH_HERO_PHOTO = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1800&q=85'
 
 export const FAN_PREVIEW_PHOTOS = [
@@ -189,19 +58,6 @@ export const FAN_PREVIEW_PHOTOS = [
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
   'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80',
 ]
-
-export function getDestinationPhoto(destination: string, seed = ''): string {
-  const lower = destination.toLowerCase()
-  for (const rule of DESTINATION_PHOTOS) {
-    if (rule.keywords.some(k => lower.includes(k)))
-      return rule.url
-  }
-  let hash = 0
-  const text = seed || destination || 'travel'
-  for (let i = 0; i < text.length; i++)
-    hash = (hash * 31 + text.charCodeAt(i)) >>> 0
-  return FALLBACK_TRAVEL_PHOTOS[hash % FALLBACK_TRAVEL_PHOTOS.length]
-}
 
 export function getTripCountdownText(startDate: string, endDate: string): { text: string, tone: 'upcoming' | 'ongoing' | 'done' } {
   const today = new Date()

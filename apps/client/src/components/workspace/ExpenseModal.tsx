@@ -5,6 +5,7 @@ import { DatePicker, InputNumber, Select } from 'antd'
 import dayjs from 'dayjs'
 import { ArrowRightLeft, Calendar, Check, Coins, Receipt, User, Wallet } from 'lucide-react'
 import { useState } from 'react'
+import { useExchangeRates } from '../../hooks/useExchangeRates'
 import { ACTIVITY_META, formatMoney } from '../../lib/constants'
 import { SheetModal } from '../ui/SheetModal'
 
@@ -26,6 +27,8 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
   const [spentAt, setSpentAt] = useState<Dayjs>(() => dayjs())
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const { ratesToCNY, source: rateSource } = useExchangeRates()
+  const activeRate = getExchangeRate(currency, baseCurrency, ratesToCNY)
 
   function toggleSplit(userId: string) {
     setSplitIds(prev => prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId])
@@ -48,6 +51,7 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
         title: title.trim(),
         amount: num,
         currency,
+        exchangeRate: currency !== baseCurrency ? activeRate : 1,
         category,
         paidByUserId: paidBy,
         splitUserIds: splitIds.length > 0 ? splitIds : [paidBy],
@@ -130,16 +134,28 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
         </div>
 
         {currency !== baseCurrency && Number(amount) > 0 && (
-          <div className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-xs text-ink font-medium tabular-nums shadow-[0_1px_4px_rgba(17,17,17,0.03)]">
-            <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-muted" />
-            <span>
-              参考折合：≈
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-2.5 text-xs text-ink font-medium tabular-nums shadow-[0_1px_4px_rgba(17,17,17,0.03)]">
+            <div className="flex items-center gap-2">
+              <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-muted" />
+              <span>
+                {rateSource === 'live' ? '实时汇率折合' : '参考折合'}
+                ：≈
+                {' '}
+                <strong>{formatMoney(Number(amount) * activeRate, baseCurrency)}</strong>
+                {' '}
+                (
+                {baseCurrency}
+                )
+              </span>
+            </div>
+            <span className="shrink-0 text-[11px] text-subtle">
+              1
               {' '}
-              <strong>{formatMoney(Number(amount) * getExchangeRate(currency, baseCurrency), baseCurrency)}</strong>
+              {currency}
+              {' ≈ '}
+              {activeRate.toFixed(4)}
               {' '}
-              (
               {baseCurrency}
-              )
             </span>
           </div>
         )}

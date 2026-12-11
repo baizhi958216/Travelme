@@ -1,6 +1,9 @@
 import type {
   AiStatusDTO,
   ChecklistItemDTO,
+  DestinationMetaDTO,
+  DestinationPhotoDTO,
+  ExchangeRatesDTO,
   ExpenseDTO,
   ItineraryItemDTO,
   PlaceSearchResultDTO,
@@ -212,5 +215,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     })
+  },
+  getExchangeRates() {
+    return request<ExchangeRatesDTO>('/api/map/rates')
+  },
+  getDestinationMeta(q: string) {
+    const params = new URLSearchParams({ q })
+    return request<{ meta: DestinationMetaDTO | null }>(`/api/map/destination-meta?${params.toString()}`)
+  },
+  getDestinationPhoto(destination: string) {
+    const params = new URLSearchParams({ destination })
+    return request<DestinationPhotoDTO>(`/api/map/destination-photo?${params.toString()}`)
   },
 }
