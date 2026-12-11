@@ -39,6 +39,7 @@ export const trips = pgTable('trips', {
   baseCurrency: text('base_currency').notNull().default('CNY'),
   timezone: text('timezone').notNull().default('Asia/Shanghai'),
   coverTheme: text('cover_theme').notNull().default('sakura'),
+  coverUrl: text('cover_url').notNull().default(''),
   inviteCode: text('invite_code').notNull().unique(),
   notes: text('notes').notNull().default(''),
   createdBy: uuid('created_by').notNull().references(() => users.id, { onDelete: 'cascade' }),

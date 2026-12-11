@@ -1,11 +1,12 @@
-import type { MemberRole, TripDetailDTO, TripMemberDTO } from '@travelme/shared'
+import type { MemberRole, TripDetailDTO, TripMemberDTO, TripMemberPreviewDTO } from '@travelme/shared'
 import type { AppEnv } from '../types.js'
 import { CreateTripSchema, JoinTripSchema, UpdateTripSchema } from '@travelme/shared'
-import { asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { asc, desc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { generateInviteCode } from '../auth.js'
 import { db } from '../db/index.js'
 import { checklists, expenses, itineraryItems, tripMembers, trips, users } from '../db/schema.js'
+import { resolveDestinationPhoto } from '../lib/destination.js'
 import { toChecklistDTO, toExpenseDTO, toItemDTO, toTripDTO } from '../lib/mappers.js'
 import { canEditRole, getTripRole, requireAuth } from '../middleware/auth.js'
 import { collabHub } from '../ws.js'
@@ -28,17 +29,28 @@ tripRoutes.get('/', async (c) => {
 
   const tripIds = memberships.map(m => m.trip.id)
   const counts = new Map<string, number>()
+  const previews = new Map<string, TripMemberPreviewDTO[]>()
   if (tripIds.length > 0) {
-    const countRows = await db
+    const memberRows = await db
       .select({
         tripId: tripMembers.tripId,
-        count: sql<number>`count(*)::int`,
+        id: users.id,
+        name: users.name,
+        avatarColor: users.avatarColor,
       })
       .from(tripMembers)
+      .innerJoin(users, eq(tripMembers.userId, users.id))
       .where(inArray(tripMembers.tripId, tripIds))
-      .groupBy(tripMembers.tripId)
-    for (const r of countRows)
-      counts.set(r.tripId, r.count)
+      .orderBy(asc(tripMembers.joinedAt))
+
+    for (const r of memberRows) {
+      counts.set(r.tripId, (counts.get(r.tripId) ?? 0) + 1)
+      const list = previews.get(r.tripId) ?? []
+      if (list.length < 4) {
+        list.push({ id: r.id, name: r.name, avatarColor: r.avatarColor })
+        previews.set(r.tripId, list)
+      }
+    }
   }
 
   return c.json({
@@ -46,6 +58,7 @@ tripRoutes.get('/', async (c) => {
       toTripDTO(m.trip, {
         role: m.role as MemberRole,
         memberCount: counts.get(m.trip.id) ?? 1,
+        memberPreviews: previews.get(m.trip.id) ?? [],
       }),
     ),
   })
@@ -58,10 +71,25 @@ tripRoutes.post('/', async (c) => {
   if (!parsed.success)
     return c.json({ error: parsed.error.issues[0]?.message || '参数错误' }, 400)
 
+  let resolvedCoverUrl = parsed.data.coverUrl?.trim() || ''
+  if (!resolvedCoverUrl) {
+    try {
+      const photo = await Promise.race([
+        resolveDestinationPhoto(parsed.data.destination),
+        new Promise<{ url: string }>(resolve => setTimeout(() => resolve({ url: '' }), 2200)),
+      ])
+      resolvedCoverUrl = photo.url || ''
+    }
+    catch {
+      resolvedCoverUrl = ''
+    }
+  }
+
   const [created] = await db
     .insert(trips)
     .values({
       ...parsed.data,
+      coverUrl: resolvedCoverUrl,
       inviteCode: generateInviteCode(),
       createdBy: user.id,
     })
@@ -95,7 +123,13 @@ tripRoutes.post('/', async (c) => {
     })),
   )
 
-  return c.json({ trip: toTripDTO(created, { role: 'owner', memberCount: 1 }) }, 201)
+  return c.json({
+    trip: toTripDTO(created, {
+      role: 'owner',
+      memberCount: 1,
+      memberPreviews: [{ id: user.id, name: user.name, avatarColor: user.avatarColor }],
+    }),
+  }, 201)
 })
 
 tripRoutes.post('/join', async (c) => {

@@ -45,6 +45,7 @@ export async function ensureSchema(): Promise<void> {
       base_currency TEXT NOT NULL DEFAULT 'CNY',
       timezone TEXT NOT NULL DEFAULT 'Asia/Shanghai',
       cover_theme TEXT NOT NULL DEFAULT 'sakura',
+      cover_url TEXT NOT NULL DEFAULT '',
       invite_code TEXT NOT NULL UNIQUE,
       notes TEXT NOT NULL DEFAULT '',
       created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -86,6 +87,7 @@ export async function ensureSchema(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE trips ADD COLUMN IF NOT EXISTS cover_url TEXT NOT NULL DEFAULT '';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_mode TEXT NOT NULL DEFAULT 'none';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_detail TEXT NOT NULL DEFAULT '';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_duration TEXT NOT NULL DEFAULT '';

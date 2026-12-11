@@ -4,12 +4,13 @@ import type {
   ItineraryItemDTO,
   MemberRole,
   TripDTO,
+  TripMemberPreviewDTO,
 } from '@travelme/shared'
 import type { checklists, expenses, itineraryItems, trips } from '../db/schema.js'
 
 export function toTripDTO(
   row: typeof trips.$inferSelect,
-  extra?: { role?: MemberRole, memberCount?: number },
+  extra?: { role?: MemberRole, memberCount?: number, memberPreviews?: TripMemberPreviewDTO[] },
 ): TripDTO {
   return {
     id: row.id,
@@ -22,6 +23,7 @@ export function toTripDTO(
     baseCurrency: row.baseCurrency,
     timezone: row.timezone,
     coverTheme: row.coverTheme,
+    coverUrl: row.coverUrl || '',
     inviteCode: row.inviteCode,
     notes: row.notes,
     createdBy: row.createdBy,
@@ -29,6 +31,7 @@ export function toTripDTO(
     updatedAt: row.updatedAt.toISOString(),
     role: extra?.role,
     memberCount: extra?.memberCount,
+    memberPreviews: extra?.memberPreviews,
   }
 }
 
