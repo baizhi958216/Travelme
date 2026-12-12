@@ -1,12 +1,37 @@
-import type { TripDTO, TripScope, UserPublic } from '@travelme/shared'
+import type { DestinationPreset, TripDTO, TripScope, UserPublic } from '@travelme/shared'
 import { DESTINATION_PRESETS } from '@travelme/shared'
 import { ArrowRight, Compass, Home, KeyRound, LogOut, MapPin, Plus, Search, WifiOff, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useDestinationPhoto } from '../../hooks/useDestinationPhoto'
 import { api } from '../../lib/api'
-import { getDestinationPhoto } from '../../lib/constants'
+import { COVER_THEMES } from '../../lib/constants'
 import { CreateTripModal } from './CreateTripModal'
 import { JoinTripModal } from './JoinTripModal'
 import { TripCard } from './TripCard'
+
+function PresetCoverImage({ preset, className }: { preset: DestinationPreset, className?: string }) {
+  const photo = useDestinationPhoto(preset.name)
+  const [failed, setFailed] = useState(false)
+  const theme = COVER_THEMES[preset.coverTheme] ?? COVER_THEMES.sky
+
+  useEffect(() => {
+    setFailed(false)
+  }, [photo])
+
+  return (
+    <div className="absolute inset-0" style={{ background: theme.gradient }}>
+      {photo && !failed && (
+        <img
+          src={photo}
+          alt={preset.name}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className={className || 'h-full w-full object-cover transition-transform duration-500 group-hover:scale-106'}
+        />
+      )}
+    </div>
+  )
+}
 
 interface TripListViewProps {
   user: UserPublic
@@ -362,41 +387,33 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
                                 <span className="text-xs text-muted font-semibold">热门目的地灵感</span>
                               </div>
                               <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 sm:grid-cols-2">
-                                {filteredPresets.slice(0, 6).map((preset) => {
-                                  const photo = getDestinationPhoto(preset.name)
-                                  return (
-                                    <button
-                                      key={preset.name}
-                                      type="button"
-                                      onClick={() => openCreateWithPreset(preset.name)}
-                                      className="group relative h-52 cursor-pointer overflow-hidden border-0 rounded-[22px] bg-soft p-0 text-left shadow-[0_6px_20px_rgba(17,17,17,0.06)] transition-transform duration-300 hover:-translate-y-1"
-                                    >
-                                      <img
-                                        src={photo}
-                                        alt={preset.name}
-                                        loading="lazy"
-                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-106"
-                                      />
-                                      <div
-                                        className="absolute inset-0"
-                                        style={{
-                                          background: 'linear-gradient(180deg, rgba(17,17,17,0.05) 38%, rgba(17,17,17,0.78) 100%)',
-                                        }}
-                                      />
-                                      <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
-                                        <div>
-                                          <div className="text-[11px] text-white/75 font-medium">
-                                            {preset.scope === 'international' ? '出境探索' : '国内漫游'}
-                                          </div>
-                                          <div className="mt-0.5 text-lg font-bold leading-snug">{preset.name}</div>
+                                {filteredPresets.slice(0, 6).map(preset => (
+                                  <button
+                                    key={preset.name}
+                                    type="button"
+                                    onClick={() => openCreateWithPreset(preset.name)}
+                                    className="group relative h-52 cursor-pointer overflow-hidden border-0 rounded-[22px] bg-soft p-0 text-left shadow-[0_6px_20px_rgba(17,17,17,0.06)] transition-transform duration-300 hover:-translate-y-1"
+                                  >
+                                    <PresetCoverImage preset={preset} />
+                                    <div
+                                      className="absolute inset-0"
+                                      style={{
+                                        background: 'linear-gradient(180deg, rgba(17,17,17,0.05) 38%, rgba(17,17,17,0.78) 100%)',
+                                      }}
+                                    />
+                                    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+                                      <div>
+                                        <div className="text-[11px] text-white/75 font-medium">
+                                          {preset.scope === 'international' ? '出境探索' : '国内漫游'}
                                         </div>
-                                        <span className="h-8 w-8 flex items-center justify-center rounded-full bg-white text-ink transition group-hover:scale-110">
-                                          <Plus className="h-4 w-4" />
-                                        </span>
+                                        <div className="mt-0.5 text-lg font-bold leading-snug">{preset.name}</div>
                                       </div>
-                                    </button>
-                                  )
-                                })}
+                                      <span className="h-8 w-8 flex items-center justify-center rounded-full bg-white text-ink transition group-hover:scale-110">
+                                        <Plus className="h-4 w-4" />
+                                      </span>
+                                    </div>
+                                  </button>
+                                ))}
                               </div>
                             </div>
                           )}
@@ -440,43 +457,35 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
                               </div>
 
                               <div className="no-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-1 sm:grid sm:grid-cols-3 -mx-4 sm:mx-0 sm:overflow-visible sm:px-0">
-                                {filteredPresets.slice(0, 3).map((preset) => {
-                                  const photo = getDestinationPhoto(preset.name)
-                                  return (
-                                    <button
-                                      key={preset.name}
-                                      type="button"
-                                      onClick={() => openCreateWithPreset(preset.name)}
-                                      className="group relative h-36 w-56 shrink-0 cursor-pointer snap-start overflow-hidden border-0 rounded-[20px] bg-soft p-0 text-left shadow-[0_6px_18px_-6px_rgba(17,17,17,0.08)] transition-all duration-300 sm:h-40 sm:w-auto hover:-translate-y-0.5"
-                                    >
-                                      <img
-                                        src={photo}
-                                        alt={preset.name}
-                                        loading="lazy"
-                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-106"
-                                      />
-                                      <div
-                                        className="absolute inset-0"
-                                        style={{
-                                          background: 'linear-gradient(180deg, rgba(17,17,17,0.04) 28%, rgba(17,17,17,0.74) 100%)',
-                                        }}
-                                      />
-                                      <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white">
-                                        <div className="min-w-0">
-                                          <div className="text-[10px] text-white/75 font-medium">
-                                            {preset.scope === 'international' ? '出境探索' : '国内漫游'}
-                                          </div>
-                                          <div className="mt-0.5 truncate text-[15px] font-bold leading-snug">
-                                            {preset.name}
-                                          </div>
+                                {filteredPresets.slice(0, 3).map(preset => (
+                                  <button
+                                    key={preset.name}
+                                    type="button"
+                                    onClick={() => openCreateWithPreset(preset.name)}
+                                    className="group relative h-36 w-56 shrink-0 cursor-pointer snap-start overflow-hidden border-0 rounded-[20px] bg-soft p-0 text-left shadow-[0_6px_18px_-6px_rgba(17,17,17,0.08)] transition-all duration-300 sm:h-40 sm:w-auto hover:-translate-y-0.5"
+                                  >
+                                    <PresetCoverImage preset={preset} />
+                                    <div
+                                      className="absolute inset-0"
+                                      style={{
+                                        background: 'linear-gradient(180deg, rgba(17,17,17,0.04) 28%, rgba(17,17,17,0.74) 100%)',
+                                      }}
+                                    />
+                                    <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white">
+                                      <div className="min-w-0">
+                                        <div className="text-[10px] text-white/75 font-medium">
+                                          {preset.scope === 'international' ? '出境探索' : '国内漫游'}
                                         </div>
-                                        <span className="h-7 w-7 flex shrink-0 items-center justify-center rounded-full bg-white/95 text-ink transition group-hover:scale-108">
-                                          <Plus className="h-3.5 w-3.5" />
-                                        </span>
+                                        <div className="mt-0.5 truncate text-[15px] font-bold leading-snug">
+                                          {preset.name}
+                                        </div>
                                       </div>
-                                    </button>
-                                  )
-                                })}
+                                      <span className="h-7 w-7 flex shrink-0 items-center justify-center rounded-full bg-white/95 text-ink transition group-hover:scale-108">
+                                        <Plus className="h-3.5 w-3.5" />
+                                      </span>
+                                    </div>
+                                  </button>
+                                ))}
                               </div>
                             </section>
                           )}
@@ -496,49 +505,44 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
                     )
                   : (
                       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 sm:grid-cols-2">
-                        {filteredPresets.map((preset) => {
-                          const photo = getDestinationPhoto(preset.name)
-                          return (
-                            <button
-                              key={preset.name}
-                              type="button"
-                              onClick={() => openCreateWithPreset(preset.name)}
-                              className="group relative h-56 cursor-pointer overflow-hidden border-0 rounded-[22px] bg-soft p-0 text-left shadow-[0_6px_22px_-6px_rgba(17,17,17,0.08)] transition-all duration-300 hover:-translate-y-1"
-                            >
-                              <img
-                                src={photo}
-                                alt={preset.name}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-600 group-hover:scale-106"
-                              />
-                              <div
-                                className="absolute inset-0"
-                                style={{
-                                  background: 'linear-gradient(180deg, rgba(17,17,17,0.08) 0%, rgba(17,17,17,0.04) 40%, rgba(17,17,17,0.78) 100%)',
-                                }}
-                              />
-                              <div className="absolute left-3.5 top-3.5">
-                                <span className="rounded-full bg-black/32 px-2.5 py-1 text-[11px] text-white/95 font-medium backdrop-blur-md">
-                                  {preset.scope === 'international' ? '出境探索' : '国内漫游'}
-                                </span>
-                              </div>
-                              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1 text-xs text-white/80 font-medium">
-                                    <MapPin className="h-3 w-3 shrink-0" />
-                                    <span>{preset.baseCurrency}</span>
-                                  </div>
-                                  <div className="mt-0.5 truncate text-xl font-bold leading-snug tracking-tight">
-                                    {preset.name}
-                                  </div>
+                        {filteredPresets.map(preset => (
+                          <button
+                            key={preset.name}
+                            type="button"
+                            onClick={() => openCreateWithPreset(preset.name)}
+                            className="group relative h-56 cursor-pointer overflow-hidden border-0 rounded-[22px] bg-soft p-0 text-left shadow-[0_6px_22px_-6px_rgba(17,17,17,0.08)] transition-all duration-300 hover:-translate-y-1"
+                          >
+                            <PresetCoverImage
+                              preset={preset}
+                              className="h-full w-full object-cover transition-transform duration-600 group-hover:scale-106"
+                            />
+                            <div
+                              className="absolute inset-0"
+                              style={{
+                                background: 'linear-gradient(180deg, rgba(17,17,17,0.08) 0%, rgba(17,17,17,0.04) 40%, rgba(17,17,17,0.78) 100%)',
+                              }}
+                            />
+                            <div className="absolute left-3.5 top-3.5">
+                              <span className="rounded-full bg-black/32 px-2.5 py-1 text-[11px] text-white/95 font-medium backdrop-blur-md">
+                                {preset.scope === 'international' ? '出境探索' : '国内漫游'}
+                              </span>
+                            </div>
+                            <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1 text-xs text-white/80 font-medium">
+                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  <span>{preset.baseCurrency}</span>
                                 </div>
-                                <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-white text-ink transition group-hover:scale-110">
-                                  <Plus className="h-4 w-4" />
-                                </span>
+                                <div className="mt-0.5 truncate text-xl font-bold leading-snug tracking-tight">
+                                  {preset.name}
+                                </div>
                               </div>
-                            </button>
-                          )
-                        })}
+                              <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-white text-ink transition group-hover:scale-110">
+                                <Plus className="h-4 w-4" />
+                              </span>
+                            </div>
+                          </button>
+                        ))}
                       </div>
                     )
               )}

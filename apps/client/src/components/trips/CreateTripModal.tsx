@@ -3,10 +3,9 @@ import type { Dayjs } from 'dayjs'
 import { CURRENCIES, DESTINATION_PRESETS } from '@travelme/shared'
 import { DatePicker, Select } from 'antd'
 import dayjs from 'dayjs'
-import { Calendar, Coins, Compass, Globe2, MapPin } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { Calendar, Coins, Compass, Globe2, Loader2, MapPin } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
-import { inferDestinationMeta } from '../../lib/constants'
 import { SheetModal } from '../ui/SheetModal'
 
 interface CreateTripModalProps {
@@ -23,19 +22,35 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
   const [baseCurrency, setBaseCurrency] = useState('CNY')
   const [timezone, setTimezone] = useState('Asia/Shanghai')
   const [countryCode, setCountryCode] = useState('CN')
+  const [coverTheme, setCoverTheme] = useState('sky')
   const [selectedPreset, setSelectedPreset] = useState('')
+  const [inferring, setInferring] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const inferTimerRef = useRef<number | null>(null)
+  const inferSeqRef = useRef(0)
 
   const tripDays = Math.max(1, dates[1].startOf('day').diff(dates[0].startOf('day'), 'day') + 1)
 
+  useEffect(() => {
+    return () => {
+      if (inferTimerRef.current)
+        window.clearTimeout(inferTimerRef.current)
+    }
+  }, [])
+
   const applyPreset = useCallback((preset: typeof DESTINATION_PRESETS[number]) => {
+    if (inferTimerRef.current)
+      window.clearTimeout(inferTimerRef.current)
+    inferSeqRef.current += 1
+    setInferring(false)
     setSelectedPreset(preset.name)
     setCountryCode(preset.countryCode)
     setDestination(preset.name)
     setScope(preset.scope)
     setBaseCurrency(preset.baseCurrency)
     setTimezone(preset.timezone)
+    setCoverTheme(preset.coverTheme)
     setError('')
   }, [])
 
@@ -50,13 +65,35 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
   function handleDestinationChange(val: string) {
     setDestination(val)
     setSelectedPreset('')
-    const inferred = inferDestinationMeta(val)
-    if (inferred) {
-      setScope(inferred.scope)
-      setCountryCode(inferred.countryCode)
-      setBaseCurrency(inferred.baseCurrency)
-      setTimezone(inferred.timezone)
+    if (inferTimerRef.current)
+      window.clearTimeout(inferTimerRef.current)
+    const trimmed = val.trim()
+    if (trimmed.length < 2) {
+      setInferring(false)
+      return
     }
+    const seq = ++inferSeqRef.current
+    setInferring(true)
+    inferTimerRef.current = window.setTimeout(async () => {
+      try {
+        const res = await api.getDestinationMeta(trimmed)
+        if (seq !== inferSeqRef.current)
+          return
+        if (res.meta) {
+          setScope(res.meta.scope)
+          setCountryCode(res.meta.countryCode)
+          setBaseCurrency(res.meta.baseCurrency)
+          setTimezone(res.meta.timezone)
+        }
+      }
+      catch {
+        // ignore network lookup errors
+      }
+      finally {
+        if (seq === inferSeqRef.current)
+          setInferring(false)
+      }
+    }, 480)
   }
 
   async function handleSubmit() {
@@ -81,7 +118,7 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
         endDate: endDate < startDate ? startDate : endDate,
         baseCurrency,
         timezone: timezone.trim() || 'Asia/Shanghai',
-        coverTheme: 'sky',
+        coverTheme,
       })
       onCreated(res.trip.id)
     }
@@ -123,7 +160,15 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
             <MapPin className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">目的地</div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-subtle font-medium">目的地</span>
+              {inferring && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-muted">
+                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  自动识别国家与币种
+                </span>
+              )}
+            </div>
             <input
               type="text"
               autoFocus

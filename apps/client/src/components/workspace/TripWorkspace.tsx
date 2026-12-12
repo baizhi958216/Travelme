@@ -9,6 +9,7 @@ import {
   Compass,
   Copy,
   Globe2,
+  Image as ImageIcon,
   MapPin,
   Plus,
   Share2,
@@ -16,10 +17,12 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useDestinationPhoto } from '../../hooks/useDestinationPhoto'
 import { useTripSync } from '../../hooks/useTripSync'
 import { api } from '../../lib/api'
-import { COVER_THEMES, formatMoney, getDestinationPhoto, getTripCountdownText } from '../../lib/constants'
+import { COVER_THEMES, formatMoney, getTripCountdownText } from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
+import { SheetModal } from '../ui/SheetModal'
 import { AiDrawer } from './AiDrawer'
 import { ChecklistTab } from './ChecklistTab'
 import { CollabTab } from './CollabTab'
@@ -55,7 +58,17 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
   const [editingItem, setEditingItem] = useState<ItineraryItemDTO | null>(null)
   const [showExpenseModal, setShowExpenseModal] = useState(false)
   const [showAiDrawer, setShowAiDrawer] = useState(false)
+  const [showCoverModal, setShowCoverModal] = useState(false)
+  const [coverInput, setCoverInput] = useState('')
+  const [savingCover, setSavingCover] = useState(false)
+  const [coverImgFailed, setCoverImgFailed] = useState(false)
   const [geocoding, setGeocoding] = useState(false)
+
+  const photoUrl = useDestinationPhoto(trip?.destination || '', trip?.coverUrl || '')
+
+  useEffect(() => {
+    setCoverImgFailed(false)
+  }, [photoUrl])
 
   const notify = useCallback((msg: string) => {
     message.info(msg)
@@ -337,6 +350,24 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
     window.setTimeout(() => setCopiedText(''), 2000)
   }
 
+  async function handleSaveCover(nextUrl: string) {
+    if (!trip)
+      return
+    setSavingCover(true)
+    try {
+      const res = await api.updateTrip(trip.id, { coverUrl: nextUrl.trim() })
+      setTrip(prev => prev ? { ...prev, coverUrl: res.trip.coverUrl } : prev)
+      setShowCoverModal(false)
+      message.success(nextUrl.trim() ? '封面已更新' : '已恢复目的地自动配图')
+    }
+    catch (err) {
+      message.error(err instanceof Error ? err.message : '更新封面失败')
+    }
+    finally {
+      setSavingCover(false)
+    }
+  }
+
   function handleDeleteTrip() {
     if (!trip)
       return
@@ -371,8 +402,8 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
   const checklistDone = trip.checklists.filter(c => c.isDone).length
   const checklistPct = trip.checklists.length ? Math.round((checklistDone / trip.checklists.length) * 100) : 0
   const theme = COVER_THEMES[trip.coverTheme] ?? COVER_THEMES.sky
-  const photoUrl = getDestinationPhoto(trip.destination, trip.id)
   const countdown = getTripCountdownText(trip.startDate, trip.endDate)
+  const canEdit = trip.role === 'owner' || trip.role === 'editor'
 
   function handleMobileQuickAction() {
     if (tab === 'expenses') {
@@ -444,11 +475,14 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
             }`}
             style={{ background: theme.gradient }}
           >
-            <img
-              src={photoUrl}
-              alt={trip.destination}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+            {photoUrl && !coverImgFailed && (
+              <img
+                src={photoUrl}
+                alt={trip.destination}
+                onError={() => setCoverImgFailed(true)}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
             <div
               className="absolute inset-0"
               style={{
@@ -484,6 +518,20 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                   <Bot className="h-3.5 w-3.5" />
                   <span>AI 助手</span>
                 </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoverInput(trip.coverUrl || '')
+                      setShowCoverModal(true)
+                    }}
+                    title="自定义封面图"
+                    aria-label="自定义封面图"
+                    className="h-9 w-9 flex cursor-pointer items-center justify-center border-0 rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55"
+                  >
+                    <ImageIcon className="h-4 w-4" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleCopy(trip.inviteCode, '邀请码')}
@@ -791,6 +839,59 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
             message.success(`行程助手已同步 ${items.length} 项安排`)
           }}
         />
+      )}
+      {showCoverModal && (
+        <SheetModal
+          title="行程"
+          mutedTitle="封面设置"
+          onClose={() => setShowCoverModal(false)}
+          maxWidth={440}
+          footer={(
+            <div className="flex items-center gap-2.5">
+              {trip.coverUrl && (
+                <button
+                  type="button"
+                  disabled={savingCover}
+                  onClick={() => handleSaveCover('')}
+                  className="h-11 d-btn-white flex-1 text-sm ring-1 ring-border"
+                >
+                  恢复自动配图
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={savingCover}
+                onClick={() => handleSaveCover(coverInput)}
+                className="h-11 d-btn-black flex-1 text-sm"
+              >
+                {savingCover ? '正在保存...' : '保存封面'}
+              </button>
+            </div>
+          )}
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3.5 d-row">
+              <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
+                <ImageIcon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] text-subtle font-medium">图片链接 (HTTPS URL)</div>
+                <input
+                  type="url"
+                  value={coverInput}
+                  onChange={e => setCoverInput(e.target.value)}
+                  placeholder="粘贴自定义封面图 URL，留空则自动匹配目的地风景图"
+                  className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
+                />
+              </div>
+            </div>
+            <p className="m-0 px-1 text-xs text-muted leading-relaxed">
+              留空时会自动根据目的地「
+              {trip.destination}
+              」动态拉取实拍风景图。
+            </p>
+          </div>
+        </SheetModal>
       )}
     </div>
   )

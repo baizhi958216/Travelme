@@ -1,7 +1,9 @@
 import type { TripDTO } from '@travelme/shared'
 import { getCurrencyInfo, getTripDayCount } from '@travelme/shared'
 import { ArrowUpRight, Calendar, MapPin, Users } from 'lucide-react'
-import { COVER_THEMES, getDestinationPhoto, getTripCountdownText } from '../../lib/constants'
+import { useEffect, useState } from 'react'
+import { useDestinationPhoto } from '../../hooks/useDestinationPhoto'
+import { COVER_THEMES, getTripCountdownText } from '../../lib/constants'
 
 interface TripCardProps {
   trip: TripDTO
@@ -16,16 +18,20 @@ function formatShortDate(iso: string): string {
   return `${Number(parts[1])}月${Number(parts[2])}日`
 }
 
-const AVATAR_SWATCHES = ['#181B20', '#4B5563', '#0F766E', '#B45309']
-
 export function TripCard({ trip, onSelect, variant = 'standard' }: TripCardProps) {
   const days = getTripDayCount(trip.startDate, trip.endDate)
   const theme = COVER_THEMES[trip.coverTheme] ?? COVER_THEMES.sky
-  const photoUrl = getDestinationPhoto(trip.destination, trip.id)
+  const photoUrl = useDestinationPhoto(trip.destination, trip.coverUrl)
+  const [imgFailed, setImgFailed] = useState(false)
+
+  useEffect(() => {
+    setImgFailed(false)
+  }, [photoUrl])
+
   const countdown = getTripCountdownText(trip.startDate, trip.endDate)
   const currency = getCurrencyInfo(trip.baseCurrency)
   const memberCount = trip.memberCount ?? 1
-  const visibleAvatars = Math.min(memberCount, 3)
+  const memberPreviews = (trip.memberPreviews ?? []).slice(0, 3)
   const currencyLabel = currency.code
 
   const countdownBadgeClass = countdown.tone === 'upcoming'
@@ -45,11 +51,14 @@ export function TripCard({ trip, onSelect, variant = 'standard' }: TripCardProps
           className="relative h-66 overflow-hidden rounded-[20px] bg-cover bg-center sm:h-78"
           style={{ background: theme.gradient }}
         >
-          <img
-            src={photoUrl}
-            alt={trip.destination}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-          />
+          {photoUrl && !imgFailed && (
+            <img
+              src={photoUrl}
+              alt={trip.destination}
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          )}
           <div
             className="absolute inset-0"
             style={{
@@ -130,12 +139,15 @@ export function TripCard({ trip, onSelect, variant = 'standard' }: TripCardProps
         className="relative aspect-[16/10] overflow-hidden rounded-[18px] bg-cover bg-center"
         style={{ background: theme.gradient }}
       >
-        <img
-          src={photoUrl}
-          alt={trip.destination}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-600 ease-out group-hover:scale-106"
-        />
+        {photoUrl && !imgFailed && (
+          <img
+            src={photoUrl}
+            alt={trip.destination}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-600 ease-out group-hover:scale-106"
+          />
+        )}
         <div
           className="absolute inset-0"
           style={{
@@ -183,17 +195,20 @@ export function TripCard({ trip, onSelect, variant = 'standard' }: TripCardProps
 
         <div className="mt-3.5 flex items-center justify-between border-t border-border/60 pt-3">
           <div className="flex items-center gap-2">
-            <div className="flex items-center -space-x-1.5">
-              {Array.from({ length: visibleAvatars }, (_, i) => (
-                <span
-                  key={i}
-                  style={{ backgroundColor: AVATAR_SWATCHES[i % AVATAR_SWATCHES.length] }}
-                  className="h-6 w-6 flex items-center justify-center rounded-full text-[10px] text-white font-semibold ring-2 ring-surface"
-                >
-                  {i === 0 ? trip.destination.slice(0, 1) : '伴'}
-                </span>
-              ))}
-            </div>
+            {memberPreviews.length > 0 && (
+              <div className="flex items-center -space-x-1.5">
+                {memberPreviews.map(m => (
+                  <span
+                    key={m.id}
+                    title={m.name}
+                    style={{ backgroundColor: m.avatarColor || '#181B20' }}
+                    className="h-6 w-6 flex items-center justify-center rounded-full text-[10px] text-white font-semibold ring-2 ring-surface"
+                  >
+                    {m.name.slice(0, 1).toUpperCase()}
+                  </span>
+                ))}
+              </div>
+            )}
             <span className="text-xs text-muted font-medium tabular-nums">
               {memberCount > 3 ? `+${memberCount - 3} 位伙伴` : `${memberCount} 人同行`}
             </span>
