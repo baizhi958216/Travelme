@@ -26,7 +26,7 @@
 | --- | --- |
 | `users` | `id`, `email`(unique), `name`, `password_hash`, `avatar_color`, `created_at` |
 | `oauth_accounts` | 联合主键 `(provider, provider_user_id)` → `user_id`（支持 GitHub / Google / Apple） |
-| `trips` | `id`, `title`, `destination`, `country_code`, `scope`, `start_date`, `end_date`, `base_currency`, `timezone`, `cover_theme`, `invite_code`(unique), `notes`, `created_by` |
+| `trips` | `id`, `title`, `destination`, `country_code`, `scope`, `start_date`, `end_date`, `base_currency`, `timezone`, `cover_theme`, `cover_url`, `invite_code`(unique), `notes`, `created_by` |
 | `trip_members` | 联合主键 `(trip_id, user_id)`，`role` (`owner` / `editor` / `viewer`) |
 | `itinerary_items` | `id`, `trip_id`, `day_index`, `sort_order`, `title`, `category`, `start_time`, `end_time`, `timezone`, `location_name`, `address`, `lat`, `lng`, `booking_ref`, `cost_estimate`, `currency`, `notes`, `updated_by` |
 | `expenses` | `id`, `trip_id`, `title`, `amount`, `currency`, `exchange_rate`, `base_amount`, `category`, `paid_by_user_id`, `split_user_ids`(JSONB), `spent_at`, `notes` |
@@ -41,7 +41,8 @@
 | `GET /api/health` | `src/index.ts` | 公开 | 健康检查 |
 | `/api/auth/*` | `src/routes/auth.ts` | 部分公开 | 注册、登录、`/me`、OAuth providers 与回调 |
 | `/api/ai/status` | `src/routes/ai.ts` (`aiPublicRoutes`) | 公开 | 返回 AI 是否启用及当前模型名 |
-| `/api/trips/*` | `src/routes/trips.ts` | `requireAuth` | 行程 CRUD、通过邀请码加入、成员管理 |
+| `/api/map/*` | `src/routes/map.ts` | `requireAuth` | 地点搜索（Nominatim + Photon）、OSRM 路线规划、实时汇率 (`/rates`)、动态目的地元数据 (`/destination-meta`) 与动态风景封面图 (`/destination-photo`) |
+| `/api/trips/*` | `src/routes/trips.ts` | `requireAuth` | 行程 CRUD（列表含真实 `memberPreviews` 预览）、通过邀请码加入、成员管理 |
 | `/api/trips/:id/items/*` | `src/routes/items.ts` | `requireAuth` + 角色 | 日程项 CRUD、`/reorder` 批量重排 |
 | `/api/trips/:id/expenses/*` | `src/routes/expenses.ts` | `requireAuth` + 角色 | 费用 CRUD（含汇率换算与 AA 分摊） |
 | `/api/trips/:id/checklists/*` | `src/routes/checklists.ts` | `requireAuth` + 角色 | 清单 CRUD 与勾选状态切换 |
@@ -64,4 +65,5 @@
 - **客户端**：`VITE_API_URL`（Web 同源可留空，Tauri 移动端/桌面端需指向线上 API 域名）
 - **OAuth**：`GITHUB_CLIENT_ID/SECRET`、`GOOGLE_CLIENT_ID/SECRET`、`APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY`
 - **AI**：`AI_BASE_URL`（OpenAI-compatible）、`AI_API_KEY`、`AI_MODEL`
+- **地图与配图（可选）**：`VITE_GOOGLE_MAPS_API_KEY`、`UNSPLASH_ACCESS_KEY`（未配置时自动使用 OSM/Wikimedia 免费接口）
 - **部署**：`CLOUDFLARE_TUNNEL_TOKEN`、`POSTGRES_USER/PASSWORD/DB`
