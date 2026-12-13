@@ -1,0 +1,6 @@
+# 生产环境 Compose 覆盖文件：直接使用 GHCR 预构建镜像，避免在服务器上本地编译
+# 用法：docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile tunnel up -d --no-build
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/baizhi958216/travelme:latest}
+    pull_policy: always
