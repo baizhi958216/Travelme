@@ -29,10 +29,38 @@ export function setToken(token: string | null): void {
     localStorage.removeItem(TOKEN_KEY)
 }
 
-export function getOAuthStartUrl(provider: 'github' | 'google' | 'apple'): string {
-  const isTauri = window.location.protocol === 'tauri:' || window.location.hostname === 'tauri.localhost'
+export function isTauriRuntime(): boolean {
+  return '__TAURI_INTERNALS__' in window
+    || window.location.protocol === 'tauri:'
+    || window.location.hostname === 'tauri.localhost'
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  if (!url)
+    return
+  if (isTauriRuntime()) {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core')
+      const platform = await invoke<string>('app_platform').catch(() => '')
+      if (platform === 'ios') {
+        await invoke('open_external_url', { url })
+        return
+      }
+    }
+    catch {
+      // Fallback to browser open below
+    }
+  }
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+export function getOAuthStartUrl(
+  provider: 'github' | 'google' | 'apple',
+  customRedirect?: string,
+): string {
+  const isTauri = isTauriRuntime()
   const base = API_BASE || (isTauri ? 'https://travelme.azhi.moe' : '')
-  const redirect = `${window.location.origin}${window.location.pathname}`
+  const redirect = customRedirect || `${window.location.origin}${window.location.pathname}`
   return `${base}/api/auth/oauth/${provider}/start?redirect=${encodeURIComponent(redirect)}`
 }
 

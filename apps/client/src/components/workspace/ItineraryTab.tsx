@@ -22,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { openExternalUrl } from '../../lib/api'
 import { ACTIVITY_META, ACTIVITY_STATUS_META, ACTIVITY_STATUS_OPTIONS, formatMoney, getDayColor, TRANSIT_META } from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
 import { ItineraryMap } from './ItineraryMap'
@@ -680,7 +681,11 @@ function DocumentStopCard({
                 href={mapUrl}
                 target="_blank"
                 rel="noreferrer"
-                onClick={e => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  void openExternalUrl(mapUrl)
+                }}
                 className="inline-flex items-center gap-1 rounded-full bg-canvas/80 px-2 py-0.5 text-[11px] text-ink font-semibold no-underline transition hover:bg-obsidian hover:text-white"
               >
                 <Navigation className="h-3 w-3" />

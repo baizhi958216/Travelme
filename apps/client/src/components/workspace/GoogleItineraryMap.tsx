@@ -3,6 +3,7 @@ import type { GoogleRouteInfo } from '../../lib/googleMaps'
 import { buildMapUrl } from '@travelme/shared'
 import { Crosshair, Loader2, Sparkles, TramFront } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { openExternalUrl } from '../../lib/api'
 import { formatDistance, getDayColor, TRANSIT_META } from '../../lib/constants'
 import { getGoogleDirections, loadGoogleMaps, searchPlacesSmart } from '../../lib/googleMaps'
 
@@ -151,6 +152,13 @@ export function GoogleItineraryMap({
   // Load Google Maps SDK and initialize Map instance
   useEffect(() => {
     let cancelled = false
+    const win = window as unknown as Record<string, unknown>
+    const prevAuthFailure = win.gm_authFailure
+    win.gm_authFailure = () => {
+      if (!cancelled)
+        setLoadError('Google 地图 API Key 鉴权失败，请检查 Key 或来源域名限制')
+    }
+
     loadGoogleMaps().then((gmaps) => {
       if (cancelled)
         return
@@ -179,6 +187,10 @@ export function GoogleItineraryMap({
 
     return () => {
       cancelled = true
+      if (prevAuthFailure === undefined)
+        delete win.gm_authFailure
+      else
+        win.gm_authFailure = prevAuthFailure
     }
   }, [])
 
@@ -447,7 +459,7 @@ export function GoogleItineraryMap({
             ${item.locationName ? `<div style="margin-top:2px;font-size:11px;color:#71717A;">${escapeHtml(item.locationName)}</div>` : ''}
             ${transitHtml}
             <div style="margin-top:8px;">
-              <a href="${navUrl}" target="_blank" rel="noreferrer" style="font-size:11px;font-weight:600;color:#2563EB;text-decoration:none;">
+              <a href="${navUrl}" data-external-url="${navUrl}" target="_blank" rel="noreferrer" style="font-size:11px;font-weight:600;color:#2563EB;text-decoration:none;">
                 在 Google 地图中打开 ↗
               </a>
             </div>
@@ -466,6 +478,49 @@ export function GoogleItineraryMap({
     if (ready)
       fitAllBounds()
   }, [ready, activeDay, plottedSignature, fitAllBounds])
+
+  // Re-sync Google Maps when container transitions from hidden (0x0) to visible on mobile
+  useEffect(() => {
+    if (!ready || !containerRef.current || !mapRef.current || !gmapsRef.current)
+      return
+    const el = containerRef.current
+    let wasZero = el.clientWidth === 0 || el.clientHeight === 0
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect
+      if (!rect)
+        return
+      if (rect.width === 0 || rect.height === 0) {
+        wasZero = true
+        return
+      }
+      if (wasZero) {
+        wasZero = false
+        if (mapRef.current)
+          gmapsRef.current?.event.trigger(mapRef.current, 'resize')
+        fitAllBounds()
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ready, fitAllBounds])
+
+  // Intercept InfoWindow external links so iOS WKWebView opens native Maps / Safari
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el)
+      return
+    const handleClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement | null)?.closest('a[data-external-url]') as HTMLAnchorElement | null
+      const url = anchor?.getAttribute('data-external-url')
+      if (!url)
+        return
+      e.preventDefault()
+      e.stopPropagation()
+      void openExternalUrl(url)
+    }
+    el.addEventListener('click', handleClick)
+    return () => el.removeEventListener('click', handleClick)
+  }, [])
 
   // Pan to focused stop
   useEffect(() => {

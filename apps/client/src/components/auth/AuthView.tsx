@@ -2,7 +2,7 @@ import type { UserPublic } from '@travelme/shared'
 import { Alert, Form, Input } from 'antd'
 import { ArrowRight, Compass, Lock, Mail, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, getOAuthStartUrl, setToken } from '../../lib/api'
+import { api, getOAuthStartUrl, isTauriRuntime, setToken } from '../../lib/api'
 import { AUTH_HERO_PHOTO, FAN_PREVIEW_PHOTOS } from '../../lib/constants'
 import { AppleIcon, GithubIcon, GoogleIcon } from '../ui/BrandIcons'
 
@@ -60,10 +60,39 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
         setError(`尚未配置 ${label} 登录`)
         return
       }
+      if (isTauriRuntime()) {
+        const { invoke } = await import('@tauri-apps/api/core')
+        const platform = await invoke<string>('app_platform').catch(() => '')
+        if (platform === 'ios') {
+          const authUrl = getOAuthStartUrl(provider, 'travelme://oauth-callback')
+          const callbackUrl = await invoke<string>('start_oauth_session', {
+            url: authUrl,
+            callbackScheme: 'travelme',
+          })
+          const hashIndex = callbackUrl.indexOf('#')
+          const hashParams = new URLSearchParams(hashIndex >= 0 ? callbackUrl.slice(hashIndex + 1) : '')
+          const oauthToken = hashParams.get('oauth_token')
+          const oauthError = hashParams.get('oauth_error')
+          if (oauthError) {
+            setError(oauthError)
+            return
+          }
+          if (!oauthToken) {
+            setError('未获取到登录凭证，请重试')
+            return
+          }
+          setToken(oauthToken)
+          const me = await api.me()
+          onSuccess(me.user)
+          return
+        }
+      }
       window.location.href = getOAuthStartUrl(provider)
     }
     catch (err) {
-      setError(err instanceof Error ? err.message : '无法连接认证服务')
+      const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : '无法连接认证服务'
+      if (msg !== '已取消登录')
+        setError(msg)
     }
   }
 
