@@ -44,8 +44,8 @@ docker compose up -d --build
 如需公网 HTTPS 访问，支持两种内置 Profile：
 
 ```bash
-# 方式 A：Cloudflare Tunnel（免开公网端口，需配置 CLOUDFLARE_TUNNEL_TOKEN）
-docker compose --profile tunnel up -d --build
+# 方式 A：Cloudflare Tunnel（仅生产服务器使用，免开公网端口，需配置 CLOUDFLARE_TUNNEL_TOKEN）
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile tunnel up -d --no-build
 
 # 方式 B：Caddy 自动 HTTPS（需配置 Caddyfile 与域名解析）
 docker compose --profile caddy up -d --build

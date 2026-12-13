@@ -16,7 +16,7 @@
 ```
 
 本地开发时，Vite（`:5173`）自动将 `/api` 和 `/ws` 反向代理至 `http://localhost:3001`。
-生产环境支持单容器部署（`Dockerfile` 将 `apps/client/dist` 拷贝到 `/app/public`），外部可通过 `docker compose --profile tunnel`（Cloudflare Tunnel）或 `--profile caddy`（Caddy 自动 HTTPS）暴露。
+生产环境支持单容器部署（`Dockerfile` 将 `apps/client/dist` 拷贝到 `/app/public`），外部可通过 `docker-compose.prod.yml` 的 `--profile tunnel`（Cloudflare Tunnel，仅生产服务器启用）或 `--profile caddy`（Caddy 自动 HTTPS）暴露。
 CI/CD 使用 GitHub Actions（`.github/workflows/ci.yml` 校验 PR，`.github/workflows/deploy.yml` 在推送/合并到 `main` 后校验、构建并推送 GHCR 镜像，通过 SSH 配合 `docker-compose.prod.yml` 与 `--profile tunnel` 部署到服务器）。
 
 ## 2. 数据库表结构（PostgreSQL / Drizzle）

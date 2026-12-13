@@ -48,18 +48,7 @@ services:
     ports:
       - '${APP_PORT:-3001}:3001'
 
-  # 方式 A：Cloudflare Tunnel（免开放公网端口、自动 HTTPS + WebSocket）
-  # 启动命令：docker compose --profile tunnel up -d --build
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: travelme-cloudflared
-    profiles: [tunnel]
-    restart: unless-stopped
-    depends_on:
-      - app
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
-
-  # 方式 B：Caddy 自动 HTTPS（服务器 A 记录直连 Cloudflare DNS）
+  # Caddy 自动 HTTPS（服务器 A 记录直连 Cloudflare DNS）
   # 启动命令：docker compose --profile caddy up -d --build
   caddy:
     image: caddy:2-alpine

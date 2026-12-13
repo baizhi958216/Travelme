@@ -1,6 +1,16 @@
-# 生产环境 Compose 覆盖文件：直接使用 GHCR 预构建镜像，避免在服务器上本地编译
+# 生产环境 Compose 覆盖文件：直接使用 GHCR 预构建镜像，并仅在生产环境启用 Cloudflare Tunnel
 # 用法：docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile tunnel up -d --no-build
 services:
   app:
     image: ${APP_IMAGE:-ghcr.io/baizhi958216/travelme:latest}
     pull_policy: always
+
+  # Cloudflare Tunnel（免开放公网端口、自动 HTTPS + WebSocket；仅生产服务器启用，避免本地误连）
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: travelme-cloudflared
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
