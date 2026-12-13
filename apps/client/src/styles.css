@@ -31,11 +31,23 @@ body {
 }
 
 .safe-top {
-  padding-top: env(safe-area-inset-top);
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+
+.safe-top-bar {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+}
+
+.safe-top-header {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
 }
 
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 10px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px) !important;
+}
+
+.safe-bottom-bar {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {

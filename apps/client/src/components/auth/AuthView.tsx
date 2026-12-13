@@ -115,7 +115,7 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
         />
 
         {/* Brand Mark */}
-        <div className="safe-top absolute left-6 right-6 top-5 flex items-center justify-between text-white lg:left-9 lg:right-9 lg:top-8">
+        <div className="safe-top-header absolute left-6 right-6 top-0 flex items-center justify-between text-white lg:left-9 lg:right-9 lg:top-4">
           <div className="flex items-center gap-2">
             <div className="h-9 w-9 flex items-center justify-center rounded-full bg-white text-ink">
               <Compass className="h-4.5 w-4.5" />

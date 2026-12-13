@@ -192,7 +192,7 @@ export function TripListView({ user, onSelectTrip, onLogout, initialJoinCode }: 
       {/* Main Content Canvas */}
       <div className="min-w-0 flex flex-1 flex-col lg:pl-6">
         {/* Mobile Minimal Editorial Top Bar */}
-        <header className="safe-top flex items-center justify-between px-4 pb-1 pt-4 lg:hidden">
+        <header className="safe-top-header flex items-center justify-between px-4 pb-1 lg:hidden">
           <div className="flex items-center gap-2.5">
             <span className="text-[19px] text-ink font-bold tracking-tight">
               Travel

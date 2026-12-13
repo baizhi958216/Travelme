@@ -59,18 +59,14 @@ function buildGoogleBadgeLabel(toItem: ItineraryItemDTO, info?: GoogleRouteInfo)
   const manualMode = normalizeMode(toItem.transitMode)
   const effectiveMode = manualMode !== 'none' ? manualMode : (info?.resolvedMode || 'none')
   const meta = TRANSIT_META[effectiveMode] ?? TRANSIT_META.none
-  const detail = (toItem.transitDetail || '').trim() || (info?.transitSummary || '').trim()
   const duration = (toItem.transitDuration || '').trim() || (info?.durationText || '').trim()
   const dist = info?.distanceText || (info ? formatDistance(info.distanceMeters) : '')
 
-  if (detail) {
-    const shortDetail = detail.length > 18 ? `${detail.slice(0, 18)}…` : detail
-    return `${meta.emoji} ${shortDetail}${duration ? ` · ${duration}` : ''}`
-  }
-
-  const modeText = effectiveMode === 'none' ? '路线' : meta.shortLabel
-  const suffix = [dist, duration].filter(Boolean).join(' · ')
-  return `${meta.emoji} ${modeText}${suffix ? ` ${suffix}` : ''}`
+  if (duration)
+    return `${meta.emoji} ${duration}`
+  if (dist)
+    return `${meta.emoji} ${dist}`
+  return `${meta.emoji} ${effectiveMode === 'none' ? '路线' : meta.shortLabel}`
 }
 
 export function GoogleItineraryMap({
@@ -401,13 +397,15 @@ export function GoogleItineraryMap({
       })
       polylinesRef.current.push(line)
 
-      // Midpoint badge
-      const midPoint = path[Math.floor(path.length / 2)] ?? path[0]
-      const badgeText = buildGoogleBadgeLabel(leg.to, info)
-      const badgeHtml = `<div class="tm-route-badge" style="color:${lineColor};"><span class="tm-route-badge-dot" style="background:${lineColor};"></span><span style="color:#111111;">${escapeHtml(badgeText)}</span></div>`
-      const overlay = new RouteBadgeOverlay(midPoint, badgeHtml, () => onSelectItem(leg.to))
-      overlay.setMap(map)
-      overlaysRef.current.push(overlay)
+      // Midpoint badge: only show in single-day view (or for focused stop) to avoid cluttering overview map
+      if (activeDay !== 'all' || leg.to.id === focusedItemId) {
+        const midPoint = path[Math.floor(path.length / 2)] ?? path[0]
+        const badgeText = buildGoogleBadgeLabel(leg.to, info)
+        const badgeHtml = `<div class="tm-route-badge" style="color:${lineColor};"><span class="tm-route-badge-dot" style="background:${lineColor};"></span><span style="color:#111111;">${escapeHtml(badgeText)}</span></div>`
+        const overlay = new RouteBadgeOverlay(midPoint, badgeHtml, () => onSelectItem(leg.to))
+        overlay.setMap(map)
+        overlaysRef.current.push(overlay)
+      }
     }
 
     // 2. Draw numbered stop pins
@@ -470,7 +468,7 @@ export function GoogleItineraryMap({
 
       markersRef.current.set(item.id, marker)
     }
-  }, [ready, plottedItems, routeLegs, routeInfos, focusedItemId, onSelectItem])
+  }, [ready, activeDay, plottedItems, routeLegs, routeInfos, focusedItemId, onSelectItem])
 
   // Auto-fit bounds when active day or coordinates change
   const plottedSignature = plottedItems.map(({ item }) => `${item.id}:${item.lat}:${item.lng}`).join('|')

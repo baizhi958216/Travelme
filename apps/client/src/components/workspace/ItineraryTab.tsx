@@ -1,37 +1,41 @@
 import type { ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode, TripDetailDTO } from '@travelme/shared'
 import type { MenuProps } from 'antd'
-import { buildMapUrl, getDateForDayIndex, getTripDayCount } from '@travelme/shared'
+import { getDateForDayIndex, getTripDayCount } from '@travelme/shared'
 import { Dropdown } from 'antd'
 import dayjs from 'dayjs'
 import {
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
+  ArrowLeft,
+  CalendarDays,
   Check,
   ChevronDown,
-  CircleCheck,
-  Clock,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
   Loader2,
   Map as MapIcon,
   MapPin,
-  MoreHorizontal,
-  Navigation,
-  Pencil,
   Plus,
-  Route,
-  Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { openExternalUrl } from '../../lib/api'
-import { ACTIVITY_META, ACTIVITY_STATUS_META, ACTIVITY_STATUS_OPTIONS, formatMoney, getDayColor, TRANSIT_META } from '../../lib/constants'
+import {
+  ACTIVITY_META,
+  ACTIVITY_STATUS_META,
+  formatMoney,
+  getDayColor,
+  TRANSIT_META,
+} from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
 import { ItineraryMap } from './ItineraryMap'
-import { PlaceSearchInput } from './PlaceSearchInput'
+import { StopDetailDrawer } from './StopDetailDrawer'
+import { TripNotesModal } from './TripNotesModal'
+
+export type ItineraryViewMode = 'overview' | number
 
 interface ItineraryTabProps {
   trip: TripDetailDTO
-  selectedDay: number
-  onSelectDay: (day: number) => void
+  canEdit: boolean
+  viewMode: ItineraryViewMode
+  onChangeView: (next: ItineraryViewMode) => void
   onAdd: (dayIndex: number) => void
   onQuickAdd: (dayIndex: number, title: string, sortOrder: number, place?: PlaceSearchResultDTO) => Promise<void>
   onPatchItem: (itemId: string, patch: Record<string, unknown>) => Promise<void>
@@ -41,196 +45,16 @@ interface ItineraryTabProps {
   onEdit: (item: ItineraryItemDTO) => void
   onDelete: (itemId: string) => void
   onMove: (dayIndex: number, index: number, delta: -1 | 1, dayItems: ItineraryItemDTO[]) => void
+  onMoveToDay: (itemId: string, targetDayIndex: number) => Promise<void>
+  onCopy: (text: string, label: string) => void
 }
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-const TRANSIT_MODES: TransitMode[] = ['subway', 'walk', 'bus', 'taxi', 'train', 'drive', 'ferry']
 
 function normalizeMode(mode?: TransitMode | string): TransitMode {
   if (mode && mode in TRANSIT_META)
     return mode as TransitMode
   return 'none'
-}
-
-interface TransitEditorProps {
-  item: ItineraryItemDTO
-  onSave: (patch: { transitMode: TransitMode, transitDetail: string, transitDuration: string }) => Promise<void>
-}
-
-function TransitConnector({ item, onSave }: TransitEditorProps) {
-  const safeMode = normalizeMode(item.transitMode)
-  const [editing, setEditing] = useState(false)
-  const [mode, setMode] = useState<TransitMode>(safeMode)
-  const [detail, setDetail] = useState(item.transitDetail || '')
-  const [duration, setDuration] = useState(item.transitDuration || '')
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    setMode(normalizeMode(item.transitMode))
-    setDetail(item.transitDetail || '')
-    setDuration(item.transitDuration || '')
-  }, [item.transitMode, item.transitDetail, item.transitDuration])
-
-  const hasTransit = safeMode !== 'none' || Boolean((item.transitDetail || '').trim()) || Boolean((item.transitDuration || '').trim())
-  const meta = TRANSIT_META[safeMode]
-
-  async function handleSave() {
-    setSaving(true)
-    try {
-      const nextMode: TransitMode = mode === 'none' && (detail.trim() || duration.trim()) ? 'walk' : mode
-      await onSave({
-        transitMode: nextMode,
-        transitDetail: detail.trim(),
-        transitDuration: duration.trim(),
-      })
-      setEditing(false)
-    }
-    finally {
-      setSaving(false)
-    }
-  }
-
-  if (!editing) {
-    return (
-      <div className="my-1 flex items-center gap-2.5 pl-3.5">
-        <div className="h-5 w-0.5 rounded-full bg-border" />
-        <button
-          type="button"
-          onClick={() => {
-            if (mode === 'none')
-              setMode('subway')
-            setEditing(true)
-          }}
-          className={`group max-w-full inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full px-2.5 py-1 text-left text-xs transition ${
-            hasTransit
-              ? 'bg-canvas text-ink font-medium hover:bg-soft'
-              : 'bg-transparent text-subtle hover:bg-canvas hover:text-ink'
-          }`}
-        >
-          {hasTransit
-            ? (
-                <>
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: meta.color }}
-                  />
-                  <span className="shrink-0 font-semibold">
-                    {meta.emoji}
-                    {' '}
-                    {meta.shortLabel}
-                  </span>
-                  {item.transitDetail && (
-                    <span className="truncate text-muted">
-                      ·
-                      {' '}
-                      {item.transitDetail}
-                    </span>
-                  )}
-                  {item.transitDuration && (
-                    <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[10px] text-ink font-semibold tabular-nums">
-                      {item.transitDuration}
-                    </span>
-                  )}
-                  <Pencil className="ml-0.5 h-3 w-3 shrink-0 text-subtle opacity-0 transition group-hover:opacity-100" />
-                </>
-              )
-            : (
-                <>
-                  <Route className="h-3 w-3 shrink-0" />
-                  <span>怎么去？点这里填地铁 / 步行路线</span>
-                </>
-              )}
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div className="my-2 ml-3 border border-border rounded-2xl bg-canvas p-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {TRANSIT_MODES.map((m) => {
-          const mMeta = TRANSIT_META[m]
-          const active = mode === m
-          return (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={`inline-flex cursor-pointer items-center gap-1 border-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                active ? 'bg-obsidian text-white' : 'bg-surface text-muted hover:text-ink'
-              }`}
-            >
-              <span>{mMeta.emoji}</span>
-              <span>{mMeta.shortLabel}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 mt-2.5 gap-2 sm:grid-cols-3">
-        <input
-          type="text"
-          value={detail}
-          onChange={e => setDetail(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              handleSave()
-            }
-          }}
-          placeholder="写坐几号线或走哪条路，如：银座线 3 站"
-          className="border-0 rounded-xl bg-surface px-3 py-2 text-xs text-ink font-medium outline-none sm:col-span-2 placeholder:text-subtle"
-        />
-        <input
-          type="text"
-          value={duration}
-          onChange={e => setDuration(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              handleSave()
-            }
-          }}
-          placeholder="耗时，如 15分钟"
-          className="border-0 rounded-xl bg-surface px-3 py-2 text-xs text-ink font-medium outline-none placeholder:text-subtle"
-        />
-      </div>
-
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={async () => {
-            setMode('none')
-            setDetail('')
-            setDuration('')
-            await onSave({ transitMode: 'none', transitDetail: '', transitDuration: '' })
-            setEditing(false)
-          }}
-          className="cursor-pointer border-0 bg-transparent px-2 py-1 text-[11px] text-muted hover:text-[#DC2626]"
-        >
-          清除
-        </button>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setEditing(false)}
-            className="cursor-pointer border-0 rounded-full bg-surface px-3 py-1 text-xs text-muted font-medium hover:text-ink"
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-obsidian px-3.5 py-1 text-xs text-white font-semibold disabled:opacity-50"
-          >
-            <Check className="h-3 w-3" />
-            <span>{saving ? '保存中' : '保存'}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 interface QuickPlaceAddBarProps {
@@ -284,7 +108,7 @@ function QuickPlaceAddBar({
         finally {
           setSearching(false)
         }
-      }, 360)
+      }, 340)
     }
     else {
       setSuggestions([])
@@ -310,15 +134,15 @@ function QuickPlaceAddBar({
   }
 
   return (
-    <div ref={wrapRef} className="relative mt-2">
+    <div ref={wrapRef} className="relative">
       <form
         onSubmit={(e) => {
           e.preventDefault()
           submitText()
         }}
-        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition focus-within:bg-canvas hover:bg-canvas/70"
+        className="flex items-center gap-2.5 rounded-2xl bg-surface px-3.5 py-2.5 shadow-[0_2px_10px_rgba(17,17,17,0.04)] ring-1 ring-border/70 transition focus-within:ring-obsidian/30"
       >
-        <span className="h-6 w-6 flex shrink-0 items-center justify-center rounded-full bg-canvas text-subtle">
+        <span className="h-7 w-7 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
           {adding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
         </span>
         <input
@@ -331,16 +155,16 @@ function QuickPlaceAddBar({
           }}
           placeholder={
             nextStopNumber === 1
-              ? `添加 Day ${dayIndex + 1} 的第一站（搜景点、餐厅或酒店，选好自动标在地图上）`
-              : `继续添加下一站（输入景点名自动联想，回车直接加入）`
+              ? `快速添加 Day ${dayIndex + 1} 第一站（输入景点/餐厅名回车）`
+              : '快速添加下一站（输入景点名自动联想，回车加入）'
           }
-          className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs text-ink font-medium outline-none placeholder:text-subtle"
+          className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-ink font-medium outline-none placeholder:text-subtle"
         />
         {text.trim() && (
           <button
             type="submit"
             disabled={adding}
-            className="shrink-0 cursor-pointer border-0 rounded-full bg-obsidian px-3 py-1 text-[11px] text-white font-semibold disabled:opacity-50"
+            className="shrink-0 cursor-pointer border-0 rounded-full bg-obsidian px-3.5 py-1.5 text-xs text-white font-semibold disabled:opacity-50"
           >
             {adding ? '添加中' : '加入'}
           </button>
@@ -364,12 +188,12 @@ function QuickPlaceAddBar({
                     className="w-full flex cursor-pointer items-center justify-between gap-2 border-0 rounded-xl bg-transparent px-3 py-2.5 text-left text-xs text-muted transition hover:bg-canvas hover:text-ink"
                   >
                     <span className="truncate">
-                      未搜到精确坐标，直接添加「
+                      直接添加「
                       <strong className="text-ink">{text.trim()}</strong>
                       」
                     </span>
                     <span className="shrink-0 rounded-full bg-obsidian px-2.5 py-0.5 text-[10px] text-white font-semibold">
-                      直接加入
+                      加入
                     </span>
                   </button>
                 )
@@ -400,321 +224,122 @@ function QuickPlaceAddBar({
   )
 }
 
-interface DocumentStopCardProps {
+interface CompactStopRowProps {
   item: ItineraryItemDTO
   stopNumber: number
   dayColor: string
-  trip: TripDetailDTO
-  focused: boolean
-  isFirst: boolean
+  active: boolean
   isLast: boolean
-  onFocus: () => void
-  onPatch: (patch: Record<string, unknown>) => Promise<void>
-  onEditModal: () => void
-  onDelete: () => void
-  onMoveUp: () => void
-  onMoveDown: () => void
+  onOpenDetail: () => void
 }
 
-function DocumentStopCard({
+function CompactStopRow({
   item,
   stopNumber,
   dayColor,
-  trip,
-  focused,
-  isFirst,
+  active,
   isLast,
-  onFocus,
-  onPatch,
-  onEditModal,
-  onDelete,
-  onMoveUp,
-  onMoveDown,
-}: DocumentStopCardProps) {
-  const [titleDraft, setTitleDraft] = useState(item.title)
-  const [timeDraft, setTimeDraft] = useState(item.startTime)
-  const [notesDraft, setNotesDraft] = useState(item.notes)
-  const [editingLocation, setEditingLocation] = useState(false)
-  const [locationDraft, setLocationDraft] = useState(item.locationName)
-
-  useEffect(() => {
-    setTitleDraft(item.title)
-  }, [item.title])
-
-  useEffect(() => {
-    setTimeDraft(item.startTime)
-  }, [item.startTime])
-
-  useEffect(() => {
-    setNotesDraft(item.notes)
-  }, [item.notes])
-
-  useEffect(() => {
-    setLocationDraft(item.locationName)
-  }, [item.locationName])
-
+  onOpenDetail,
+}: CompactStopRowProps) {
   const meta = ACTIVITY_META[item.category] ?? ACTIVITY_META.other
-  const Icon = meta.icon
   const status: ActivityStatus = item.status && item.status in ACTIVITY_STATUS_META ? item.status : 'none'
   const statusMeta = ACTIVITY_STATUS_META[status]
   const hasCoords = item.lat != null && item.lng != null
-  const mapUrl = item.locationName || hasCoords
-    ? buildMapUrl({ scope: trip.scope, locationName: item.locationName || item.title, lat: item.lat, lng: item.lng })
-    : ''
-
-  const statusMenuItems: MenuProps['items'] = ACTIVITY_STATUS_OPTIONS.map((st) => {
-    const stMeta = ACTIVITY_STATUS_META[st]
-    return {
-      key: `status-${st}`,
-      label: (
-        <span className="inline-flex items-center gap-2">
-          <span
-            className="h-2 w-2 shrink-0 rounded-full"
-            style={{ backgroundColor: stMeta.dotColor }}
-          />
-          <span>{st === 'none' ? '清除状态' : stMeta.label}</span>
-          {status === st && <Check className="ml-1 h-3 w-3 text-ink" />}
-        </span>
-      ),
-      onClick: () => {
-        if (st !== status)
-          onPatch({ status: st })
-      },
-    }
-  })
-
-  const menuItems: MenuProps['items'] = [
-    { key: 'edit', icon: <Pencil className="h-3.5 w-3.5" />, label: '更多设置（分类/预算/预订号）', onClick: onEditModal },
-    { key: 'status', icon: <CircleCheck className="h-3.5 w-3.5" />, label: '标记状态', children: statusMenuItems },
-    { key: 'up', icon: <ArrowUp className="h-3.5 w-3.5" />, label: '上移一位', disabled: isFirst, onClick: onMoveUp },
-    { key: 'down', icon: <ArrowDown className="h-3.5 w-3.5" />, label: '下移一位', disabled: isLast, onClick: onMoveDown },
-    { type: 'divider' },
-    { key: 'delete', icon: <Trash2 className="h-3.5 w-3.5" />, label: '删除站点', danger: true, onClick: onDelete },
-  ]
-
-  function handleTitleBlur() {
-    const trimmed = titleDraft.trim()
-    if (!trimmed) {
-      setTitleDraft(item.title)
-      return
-    }
-    if (trimmed !== item.title)
-      onPatch({ title: trimmed })
-  }
-
-  function handleTimeBlur() {
-    const trimmed = timeDraft.trim()
-    if (trimmed !== item.startTime)
-      onPatch({ startTime: trimmed })
-  }
-
-  function handleNotesBlur() {
-    if (notesDraft !== item.notes)
-      onPatch({ notes: notesDraft })
-  }
-
-  function handleSelectPlace(place: PlaceSearchResultDTO) {
-    setLocationDraft(place.name)
-    setEditingLocation(false)
-    onPatch({
-      locationName: place.name,
-      address: place.address,
-      lat: place.lat,
-      lng: place.lng,
-    })
-  }
+  const firstNoteLine = (item.notes || '').split('\n').map(l => l.trim()).find(Boolean) || ''
 
   return (
-    <div
+    <button
       id={`stop-${item.id}`}
-      onClick={onFocus}
-      className={`group border rounded-2xl px-3 py-2.5 transition-all ${
-        focused
-          ? 'border-obsidian/20 bg-canvas/90'
-          : 'border-transparent bg-transparent hover:bg-canvas/55'
+      type="button"
+      onClick={onOpenDetail}
+      className={`group w-full flex cursor-pointer items-stretch gap-3 border-0 rounded-2xl px-3 py-3 text-left transition ${
+        active
+          ? 'bg-canvas ring-1 ring-obsidian/15'
+          : 'bg-transparent hover:bg-canvas/70 active:bg-canvas'
       }`}
     >
-      <div className="flex items-start gap-3">
-        {/* Numbered Pin matching Map */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onFocus()
-          }}
-          title={hasCoords ? '在地图上查看这一站' : '点右侧地点搜一下就能标在地图上'}
+      {/* Left: Time + Vertical Axis Pin */}
+      <div className="w-12 flex shrink-0 flex-col items-center">
+        <span className="text-xs text-ink font-bold leading-5 tabular-nums">
+          {item.startTime || '--:--'}
+        </span>
+        <span
           style={{ backgroundColor: dayColor }}
-          className="mt-0.5 h-7 w-7 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full text-xs text-white font-extrabold shadow-sm transition hover:scale-110"
+          className="shadow-xs mt-1.5 h-6 w-6 flex shrink-0 items-center justify-center rounded-full text-[11px] text-white font-extrabold tabular-nums"
         >
           {stopNumber}
-        </button>
+        </span>
+        {!isLast && (
+          <span className="mt-1.5 min-h-3 w-0.5 flex-1 rounded-full bg-border/80" />
+        )}
+      </div>
 
-        {/* Clean Document Block */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={titleDraft}
-              onChange={e => setTitleDraft(e.target.value)}
-              onBlur={handleTitleBlur}
-              onClick={e => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter')
-                  (e.target as HTMLInputElement).blur()
-              }}
-              className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-[15px] font-bold outline-none focus:underline focus:decoration-border focus:underline-offset-4 ${
-                status === 'done' ? 'text-muted line-through' : 'text-ink'
-              }`}
-            />
+      {/* Middle: Scannable 2-line core summary */}
+      <div className="min-w-0 flex-1 pb-0.5">
+        <div className="flex items-start justify-between gap-2">
+          <h3
+            className={`m-0 min-w-0 flex-1 text-[15px] font-bold leading-snug ${
+              status === 'done' ? 'text-muted line-through' : 'text-ink'
+            }`}
+          >
+            {item.title}
+          </h3>
 
-            <span className="hidden items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted font-medium sm:inline-flex">
-              <Icon className="h-3 w-3" />
-              {meta.label}
-            </span>
-
-            {item.costEstimate > 0 && (
-              <span className="shrink-0 text-xs text-ink font-bold tabular-nums">
-                {formatMoney(item.costEstimate, item.currency)}
-              </span>
-            )}
-
-            <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
-              <button
-                type="button"
-                aria-label="更多操作"
-                onClick={e => e.stopPropagation()}
-                className="h-7 w-7 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-transparent text-subtle transition hover:bg-soft hover:text-ink"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-            </Dropdown>
-          </div>
-
-          {/* Subtle metadata row */}
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-            <label
-              onClick={e => e.stopPropagation()}
-              className="inline-flex items-center gap-1 rounded-full bg-canvas/80 px-2 py-0.5 text-[11px] text-ink font-semibold"
-            >
-              <Clock className="h-3 w-3 text-subtle" />
-              <input
-                type="text"
-                value={timeDraft}
-                onChange={e => setTimeDraft(e.target.value)}
-                onBlur={handleTimeBlur}
-                placeholder="时间"
-                className="w-10 border-0 bg-transparent p-0 text-[11px] text-ink font-semibold tabular-nums outline-none placeholder:text-subtle/70"
-              />
-            </label>
-
-            {editingLocation
-              ? (
-                  <div
-                    onClick={e => e.stopPropagation()}
-                    className="min-w-220px flex-1 rounded-xl bg-surface px-2.5 py-1 shadow-sm ring-1 ring-border"
-                  >
-                    <PlaceSearchInput
-                      compact
-                      value={locationDraft}
-                      lat={item.lat}
-                      lng={item.lng}
-                      near={trip.destination}
-                      countryCode={trip.countryCode}
-                      placeholder="搜景点名，点选即可标在地图上"
-                      onChangeText={setLocationDraft}
-                      onSelectPlace={handleSelectPlace}
-                    />
-                  </div>
-                )
-              : (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setEditingLocation(true)
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-transparent px-1.5 py-0.5 text-xs text-muted transition hover:bg-surface hover:text-ink"
-                  >
-                    <MapPin className={`h-3.5 w-3.5 shrink-0 ${hasCoords ? 'text-[#059669]' : 'text-[#EA580C]'}`} />
-                    <span className="max-w-200px truncate">
-                      {item.locationName || '点这里搜地点标在地图上'}
-                    </span>
-                    {!hasCoords && (
-                      <span className="rounded-full bg-[#FFF7ED] px-1.5 py-0.2 text-[10px] text-[#EA580C] font-semibold">
-                        去定位
-                      </span>
-                    )}
-                  </button>
-                )}
-
-            <Dropdown menu={{ items: statusMenuItems }} trigger={['click']} placement="bottomLeft">
-              <button
-                type="button"
-                onClick={e => e.stopPropagation()}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
-                  status === 'none'
-                    ? 'bg-transparent text-subtle opacity-0 hover:bg-canvas hover:text-ink group-hover:opacity-100'
-                    : `${statusMeta.badgeClass} hover:opacity-85`
-                }`}
-              >
+          <div className="mt-0.5 flex shrink-0 items-center gap-1.5">
+            {status !== 'none' && (
+              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusMeta.badgeClass}`}>
                 {status === 'done'
-                  ? <Check className="h-3 w-3 shrink-0" />
+                  ? <Check className="h-2.5 w-2.5" />
                   : (
                       <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        className="h-1.5 w-1.5 rounded-full"
                         style={{ backgroundColor: statusMeta.dotColor }}
                       />
                     )}
-                <span>{status === 'none' ? '状态' : statusMeta.label}</span>
-                <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
-              </button>
-            </Dropdown>
-
-            {item.bookingRef && (
-              <span className="rounded-md bg-canvas px-2 py-0.5 text-[11px] text-ink font-mono">
-                {item.bookingRef}
+                <span>{statusMeta.label}</span>
               </span>
             )}
-
-            {mapUrl && (
-              <a
-                href={mapUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  e.preventDefault()
-                  void openExternalUrl(mapUrl)
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-canvas/80 px-2 py-0.5 text-[11px] text-ink font-semibold no-underline transition hover:bg-obsidian hover:text-white"
-              >
-                <Navigation className="h-3 w-3" />
-                导航
-              </a>
-            )}
-          </div>
-
-          {/* Seamless Document Note Paragraph */}
-          <div className="mt-1.5" onClick={e => e.stopPropagation()}>
-            <textarea
-              rows={notesDraft ? Math.min(5, Math.max(2, notesDraft.split('\n').length)) : 1}
-              value={notesDraft}
-              onChange={e => setNotesDraft(e.target.value)}
-              onBlur={handleNotesBlur}
-              placeholder="写点攻略笔记、必吃美食或拍照提醒..."
-              className="w-full resize-none border-0 rounded-lg bg-transparent px-1.5 py-1 text-xs text-muted leading-relaxed outline-none transition focus:bg-surface focus:text-ink placeholder:text-subtle/60"
-            />
+            <ChevronRight className="h-4 w-4 text-subtle/70 transition group-hover:translate-x-0.5 group-hover:text-ink" />
           </div>
         </div>
+
+        {/* Location + Booking Ref + Cost */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+          {item.locationName && (
+            <span className="min-w-0 inline-flex items-center gap-1">
+              <MapPin className={`h-3 w-3 shrink-0 ${hasCoords ? 'text-[#059669]' : 'text-[#EA580C]'}`} />
+              <span className="max-w-190px truncate sm:max-w-260px">{item.locationName}</span>
+            </span>
+          )}
+          <span className="text-[11px] text-subtle">{meta.label}</span>
+          {item.bookingRef && (
+            <span className="rounded bg-canvas px-1.5 py-0.2 text-[11px] text-ink font-semibold font-mono">
+              {item.bookingRef}
+            </span>
+          )}
+          {item.costEstimate > 0 && (
+            <span className="text-[11px] text-ink font-semibold tabular-nums">
+              {formatMoney(item.costEstimate, item.currency)}
+            </span>
+          )}
+        </div>
+
+        {/* Single-line subtle note preview (no nested gray box, no wall of text) */}
+        {firstNoteLine && (
+          <p className="line-clamp-1 mb-0 mt-1 text-xs text-subtle leading-relaxed">
+            {firstNoteLine}
+          </p>
+        )}
       </div>
-    </div>
+    </button>
   )
 }
 
 export function ItineraryTab({
   trip,
-  selectedDay: _selectedDay,
-  onSelectDay,
+  canEdit,
+  viewMode,
+  onChangeView,
   onAdd,
   onQuickAdd,
   onPatchItem,
@@ -724,15 +349,13 @@ export function ItineraryTab({
   onEdit,
   onDelete,
   onMove,
+  onMoveToDay,
+  onCopy,
 }: ItineraryTabProps) {
-  const [mapDayFilter, setMapDayFilter] = useState<number | 'all'>('all')
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null)
-  const [mobilePane, setMobilePane] = useState<'doc' | 'map'>('doc')
-  const [tripNotesDraft, setTripNotesDraft] = useState(trip.notes || '')
-
-  useEffect(() => {
-    setTripNotesDraft(trip.notes || '')
-  }, [trip.notes])
+  const [detailItemId, setDetailItemId] = useState<string | null>(null)
+  const [showNotesModal, setShowNotesModal] = useState(false)
+  const [showMobileMap, setShowMobileMap] = useState(false)
 
   const dayCount = useMemo(
     () => getTripDayCount(trip.startDate, trip.endDate),
@@ -754,57 +377,326 @@ export function ItineraryTab({
     return map
   }, [trip.items, dayCount])
 
-  const scrollToDay = useCallback((dayIndex: number) => {
-    onSelectDay(dayIndex)
-    setMapDayFilter(dayIndex)
-    const el = document.getElementById(`day-section-${dayIndex}`)
-    if (el)
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [onSelectDay])
+  const mapDayFilter: number | 'all' = viewMode === 'overview' ? 'all' : viewMode
+
+  const detailContext = useMemo(() => {
+    if (!detailItemId)
+      return null
+    for (const [dayIdx, list] of itemsByDay.entries()) {
+      const idx = list.findIndex(i => i.id === detailItemId)
+      if (idx !== -1) {
+        return {
+          item: list[idx],
+          dayIndex: dayIdx,
+          index: idx,
+          stopNumber: idx + 1,
+          dayItems: list,
+        }
+      }
+    }
+    return null
+  }, [detailItemId, itemsByDay])
 
   const handleSelectFromMap = useCallback((item: ItineraryItemDTO) => {
     setFocusedItemId(item.id)
-    onSelectDay(item.dayIndex)
-    const el = document.getElementById(`stop-${item.id}`)
-    if (el)
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [onSelectDay])
+    if (viewMode === 'overview')
+      onChangeView(item.dayIndex)
+    setDetailItemId(item.id)
+  }, [viewMode, onChangeView])
 
-  return (
-    <div className="flex flex-col gap-3.5">
-      {/* Clean Single-Row Day Outline + Mobile Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+  const notesFirstLine = useMemo(() => {
+    return (trip.notes || '')
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(' ')
+  }, [trip.notes])
+
+  const activeDayIdx = typeof viewMode === 'number' ? Math.min(Math.max(0, viewMode), dayCount - 1) : 0
+  const activeDateStr = getDateForDayIndex(trip.startDate, activeDayIdx)
+  const activeWeekday = WEEKDAYS[dayjs(activeDateStr).day()]
+  const activeDayItems = itemsByDay.get(activeDayIdx) ?? []
+  const activeDayColor = getDayColor(activeDayIdx)
+  const activeDayCost = activeDayItems.reduce((sum, it) => sum + (it.costEstimate || 0), 0)
+
+  const dayPickerMenu: MenuProps['items'] = useMemo(() => {
+    return Array.from({ length: dayCount }, (_, idx) => {
+      const d = getDateForDayIndex(trip.startDate, idx)
+      const w = WEEKDAYS[dayjs(d).day()]
+      const cnt = itemsByDay.get(idx)?.length ?? 0
+      return {
+        key: `day-${idx}`,
+        label: (
+          <div className="min-w-160px flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: getDayColor(idx) }}
+              />
+              <span>
+                Day
+                {' '}
+                {idx + 1}
+              </span>
+              <span className="text-xs text-muted font-normal tabular-nums">
+                {d.slice(5)}
+                {' '}
+                {w}
+              </span>
+            </span>
+            <span className="text-[11px] text-subtle tabular-nums">
+              {cnt}
+              {' 站'}
+            </span>
+          </div>
+        ),
+        onClick: () => {
+          onChangeView(idx)
+          setFocusedItemId(null)
+        },
+      }
+    })
+  }, [dayCount, trip.startDate, itemsByDay, onChangeView])
+
+  // Render Overview Mode (Level 1: Book Table of Contents)
+  const renderOverviewList = () => (
+    <div className="flex flex-col gap-3">
+      {/* Compact Trip Notes / Hotel Entry Row */}
+      <button
+        type="button"
+        onClick={() => setShowNotesModal(true)}
+        className="w-full flex cursor-pointer items-center gap-3 border-0 d-row text-left transition active:scale-99 hover:bg-surface/90"
+      >
+        <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
+          <FileText className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-ink font-bold">行前备忘与住宿</span>
+            {!notesFirstLine && (
+              <span className="text-[11px] text-subtle">选填</span>
+            )}
+          </div>
+          <p className="mb-0 mt-0.5 truncate text-xs text-muted">
+            {notesFirstLine || '收纳酒店地址、入住信息、交通卡等跨天信息'}
+          </p>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-subtle" />
+      </button>
+
+      {/* Mobile Quick Map Overview Button */}
+      <div className="flex items-center justify-between px-1 pt-1">
+        <div className="flex items-center gap-2">
+          <CalendarDays className="h-4 w-4 text-subtle" />
+          <h2 className="m-0 text-sm text-ink font-bold">
+            每日日程目录
+            <span className="ml-1.5 text-xs text-muted font-medium tabular-nums">
+              {dayCount}
+              {' 天 · '}
+              {trip.items.length}
+              {' 站'}
+            </span>
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowMobileMap(true)}
+          className="inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full bg-surface px-3 py-1.5 text-xs text-ink font-semibold shadow-[0_2px_8px_rgba(17,17,17,0.05)] transition lg:hidden hover:bg-soft"
+        >
+          <MapIcon className="h-3.5 w-3.5" />
+          <span>总览地图</span>
+        </button>
+      </div>
+
+      {/* Day Directory Cards */}
+      <div className="flex flex-col gap-2.5">
+        {Array.from({ length: dayCount }, (_, dayIdx) => {
+          const dateStr = getDateForDayIndex(trip.startDate, dayIdx)
+          const weekday = WEEKDAYS[dayjs(dateStr).day()]
+          const dayItems = itemsByDay.get(dayIdx) ?? []
+          const dayColor = getDayColor(dayIdx)
+          const dayCost = dayItems.reduce((sum, it) => sum + (it.costEstimate || 0), 0)
+          const routeSummary = dayItems.map(i => i.locationName || i.title).filter(Boolean)
+
+          return (
+            <button
+              key={dateStr}
+              type="button"
+              onClick={() => {
+                onChangeView(dayIdx)
+                setFocusedItemId(null)
+              }}
+              className="group w-full flex cursor-pointer items-center gap-3.5 border-0 d-card p-4 text-left transition active:scale-99 hover:shadow-[0_6px_22px_rgba(17,17,17,0.07)]"
+            >
+              {/* Day Badge */}
+              <div
+                style={{ backgroundColor: dayColor }}
+                className="shadow-xs h-12 w-12 flex shrink-0 flex-col items-center justify-center rounded-2xl text-white"
+              >
+                <span className="text-[10px] font-semibold leading-none opacity-85">DAY</span>
+                <span className="mt-0.5 text-lg font-extrabold leading-none tabular-nums">{dayIdx + 1}</span>
+              </div>
+
+              {/* Day Summary */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm text-ink font-bold tabular-nums">
+                      {dateStr.slice(5).replace('-', '月')}
+                      日
+                    </span>
+                    <span className="text-xs text-muted font-medium">{weekday}</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 text-xs text-muted tabular-nums">
+                    {dayCost > 0 && (
+                      <span className="hidden text-subtle sm:inline">
+                        约
+                        {' '}
+                        {formatMoney(dayCost, trip.baseCurrency)}
+                      </span>
+                    )}
+                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink font-semibold">
+                      {dayItems.length > 0 ? `${dayItems.length} 站` : '未安排'}
+                    </span>
+                  </div>
+                </div>
+
+                {routeSummary.length > 0
+                  ? (
+                      <p className="line-clamp-2 mb-0 mt-1.5 text-xs text-muted leading-relaxed">
+                        {routeSummary.join(' → ')}
+                      </p>
+                    )
+                  : (
+                      <p className="mb-0 mt-1.5 text-xs text-subtle">
+                        点击进入规划这一天的路线与时间轴
+                      </p>
+                    )}
+              </div>
+
+              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-ink" />
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+
+  // Render Single-Day Focus Mode (Level 2: Focused Day Workspace)
+  const renderSingleDayWorkspace = () => (
+    <div className="flex flex-col gap-3">
+      {/* Mobile Sticky Sub-Page Navigation Bar */}
+      <div className="safe-top-bar sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/60 bg-canvas/95 px-3 pb-2.5 backdrop-blur-md -mx-4 lg:hidden">
+        <button
+          type="button"
+          onClick={() => onChangeView('overview')}
+          className="shadow-xs inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 rounded-full bg-surface px-3 py-1.5 text-xs text-ink font-semibold transition active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>总览</span>
+        </button>
+
+        <div className="min-w-0 flex items-center gap-0.5">
+          <button
+            type="button"
+            disabled={activeDayIdx <= 0}
+            onClick={() => {
+              onChangeView(activeDayIdx - 1)
+              setFocusedItemId(null)
+            }}
+            aria-label="上一天"
+            className="h-8 w-8 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-transparent text-ink transition hover:bg-surface disabled:opacity-25"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <Dropdown menu={{ items: dayPickerMenu }} trigger={['click']} placement="bottom">
+            <button
+              type="button"
+              className="inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-transparent px-2 py-1 text-sm text-ink font-bold tabular-nums transition hover:bg-surface"
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: activeDayColor }}
+              />
+              <span>
+                Day
+                {' '}
+                {activeDayIdx + 1}
+              </span>
+              <span className="text-xs text-muted font-medium">
+                {activeDateStr.slice(5)}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-subtle" />
+            </button>
+          </Dropdown>
+
+          <button
+            type="button"
+            disabled={activeDayIdx >= dayCount - 1}
+            onClick={() => {
+              onChangeView(activeDayIdx + 1)
+              setFocusedItemId(null)
+            }}
+            aria-label="下一天"
+            className="h-8 w-8 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-transparent text-ink transition hover:bg-surface disabled:opacity-25"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowMobileMap(true)}
+            aria-label="查看当天地图"
+            className="shadow-xs h-8.5 w-8.5 flex cursor-pointer items-center justify-center border-0 rounded-full bg-surface text-ink transition active:scale-95"
+          >
+            <MapIcon className="h-4 w-4" />
+          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => onAdd(activeDayIdx)}
+              aria-label="添加站点"
+              className="shadow-xs h-8.5 w-8.5 flex cursor-pointer items-center justify-center border-0 rounded-full bg-obsidian text-white transition active:scale-95"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Desktop Compact Day Switcher Header */}
+      <div className="hidden items-center justify-between gap-2 lg:flex">
         <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             type="button"
-            onClick={() => setMapDayFilter('all')}
-            className={`shrink-0 cursor-pointer border-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              mapDayFilter === 'all'
-                ? 'bg-obsidian text-white shadow-sm'
-                : 'bg-surface text-muted hover:text-ink'
-            }`}
+            onClick={() => onChangeView('overview')}
+            className="shadow-xs inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 rounded-full bg-surface px-3 py-1.5 text-xs text-muted font-semibold transition hover:text-ink"
           >
-            全部
-            {' '}
-            {dayCount}
-            {' '}
-            天
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>总览</span>
           </button>
 
           {Array.from({ length: dayCount }, (_, idx) => {
-            const dateStr = getDateForDayIndex(trip.startDate, idx)
             const count = itemsByDay.get(idx)?.length ?? 0
-            const active = mapDayFilter === idx
+            const active = activeDayIdx === idx
             const color = getDayColor(idx)
             return (
               <button
-                key={dateStr}
+                key={idx}
                 type="button"
-                onClick={() => scrollToDay(idx)}
+                onClick={() => {
+                  onChangeView(idx)
+                  setFocusedItemId(null)
+                }}
                 className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   active
                     ? 'bg-obsidian text-white shadow-sm'
-                    : 'bg-surface text-ink hover:bg-soft'
+                    : 'bg-surface text-ink shadow-xs hover:bg-soft'
                 }`}
               >
                 <span
@@ -826,173 +718,165 @@ export function ItineraryTab({
           })}
         </div>
 
-        {/* Mobile / Tablet View Toggle */}
-        <div className="flex items-center gap-1 rounded-full bg-surface p-1 shadow-[0_2px_10px_rgba(17,17,17,0.04)] lg:hidden">
+        {canEdit && (
           <button
             type="button"
-            onClick={() => setMobilePane('doc')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              mobilePane === 'doc' ? 'bg-obsidian text-white' : 'bg-transparent text-muted'
-            }`}
+            onClick={() => onAdd(activeDayIdx)}
+            className="shadow-xs inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-0 rounded-full bg-obsidian px-3.5 py-1.5 text-xs text-white font-semibold transition hover:bg-obsidian-hover"
           >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>路书</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>添加站点</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setMobilePane('map')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              mobilePane === 'map' ? 'bg-obsidian text-white' : 'bg-transparent text-muted'
-            }`}
+        )}
+      </div>
+
+      {/* Day Header Summary */}
+      <div className="flex items-center justify-between px-1 pt-0.5">
+        <div className="flex items-center gap-2">
+          <span
+            style={{ backgroundColor: activeDayColor }}
+            className="h-6 inline-flex items-center justify-center rounded-full px-2.5 text-xs text-white font-bold tabular-nums"
           >
-            <MapIcon className="h-3.5 w-3.5" />
-            <span>地图</span>
-          </button>
+            Day
+            {' '}
+            {activeDayIdx + 1}
+          </span>
+          <h2 className="m-0 text-base text-ink font-bold tabular-nums">
+            {activeDateStr.slice(5).replace('-', '月')}
+            日
+            <span className="ml-1.5 text-xs text-muted font-medium">{activeWeekday}</span>
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-muted tabular-nums">
+          <span>
+            共
+            {' '}
+            {activeDayItems.length}
+            {' 站'}
+          </span>
+          {activeDayCost > 0 && (
+            <span>
+              · 约
+              {' '}
+              {formatMoney(activeDayCost, trip.baseCurrency)}
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Split Workspace: Left Unified White Document + Right Sticky Route Map */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        {/* Left: Unified Notion-Style Roadbook Paper */}
-        <article
-          className={`d-card p-5 lg:col-span-7 sm:p-6 ${mobilePane === 'map' ? 'hidden lg:block' : 'block'}`}
-        >
-          {/* Seamless Document Intro */}
-          <textarea
-            rows={tripNotesDraft ? Math.min(4, Math.max(2, tripNotesDraft.split('\n').length)) : 1}
-            value={tripNotesDraft}
-            onChange={e => setTripNotesDraft(e.target.value)}
-            onBlur={() => {
-              if (tripNotesDraft !== (trip.notes || ''))
-                onUpdateTripNotes(tripNotesDraft)
-            }}
-            placeholder="写几句行程总览、住在哪一片或交通卡提醒（选填）..."
-            className="w-full resize-none border-0 rounded-xl bg-transparent px-1 py-1 text-xs text-muted leading-relaxed outline-none transition focus:bg-canvas focus:px-3 focus:py-2 focus:text-ink placeholder:text-subtle"
-          />
+      {/* Clean Single-Container Timeline Card */}
+      <div className="d-card p-2.5 sm:p-3.5">
+        {activeDayItems.length === 0
+          ? (
+              <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+                <div className="h-11 w-11 flex items-center justify-center rounded-full bg-canvas text-subtle">
+                  <CalendarDays className="h-5 w-5" />
+                </div>
+                <p className="mb-0 mt-3 text-sm text-ink font-bold">
+                  Day
+                  {' '}
+                  {activeDayIdx + 1}
+                  {' 还没有安排'}
+                </p>
+                <p className="mb-0 mt-1 text-xs text-muted">
+                  在下方输入景点名回车即可快速加入，或点右上角添加详细日程
+                </p>
+              </div>
+            )
+          : (
+              <div className="flex flex-col">
+                {activeDayItems.map((item, idx) => {
+                  const safeMode = normalizeMode(item.transitMode)
+                  const transitMeta = TRANSIT_META[safeMode]
+                  const hasTransit = idx > 0 && (
+                    safeMode !== 'none'
+                    || Boolean(item.transitDetail?.trim())
+                    || Boolean(item.transitDuration?.trim())
+                  )
 
-          {/* Continuous Day Chapters inside one clean document */}
-          <div className="mt-3 divide-y divide-soft">
-            {Array.from({ length: dayCount }, (_, dayIdx) => {
-              const dateStr = getDateForDayIndex(trip.startDate, dayIdx)
-              const weekday = WEEKDAYS[dayjs(dateStr).day()]
-              const dayItems = itemsByDay.get(dayIdx) ?? []
-              const dayColor = getDayColor(dayIdx)
-              const dayCost = dayItems.reduce((sum, it) => sum + (it.costEstimate || 0), 0)
-
-              return (
-                <section
-                  key={dateStr}
-                  id={`day-section-${dayIdx}`}
-                  className={`scroll-mt-4 ${dayIdx === 0 ? 'pb-5' : 'py-5'}  ${dayIdx === dayCount - 1 ? 'pb-1' : ''}`}
-                >
-                  {/* Clean Chapter Heading */}
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        style={{ backgroundColor: dayColor }}
-                        className="h-6.5 inline-flex items-center justify-center rounded-full px-2.5 text-xs text-white font-extrabold"
-                      >
-                        Day
-                        {' '}
-                        {dayIdx + 1}
-                      </span>
-                      <h2 className="m-0 text-sm text-ink font-bold tabular-nums">
-                        {dateStr.slice(5).replace('-', '月')}
-                        日
-                        <span className="ml-1.5 text-xs text-muted font-medium">{weekday}</span>
-                      </h2>
-                      {dayCost > 0 && (
-                        <span className="text-[11px] text-subtle font-medium tabular-nums">
-                          · 约
-                          {' '}
-                          {formatMoney(dayCost, trip.baseCurrency)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      {dayItems.length > 0 && (
+                  return (
+                    <div key={item.id}>
+                      {/* Ultra-light inline transit connector */}
+                      {hasTransit && (
                         <button
                           type="button"
                           onClick={() => {
-                            onSelectDay(dayIdx)
-                            setMapDayFilter(dayIdx)
-                            setMobilePane('map')
+                            setFocusedItemId(item.id)
+                            setDetailItemId(item.id)
                           }}
-                          className="cursor-pointer border-0 rounded-full bg-transparent px-2.5 py-1 text-[11px] text-muted font-semibold transition hover:bg-canvas hover:text-ink"
+                          className="my-0.5 ml-6 max-w-[calc(100%-24px)] flex cursor-pointer items-center gap-2 border-0 bg-transparent px-2 py-1 text-left text-[11px] text-muted transition hover:text-ink"
                         >
-                          只看当天
+                          <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-border" />
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: transitMeta.color }}
+                          />
+                          <span className="shrink-0 text-ink font-semibold">
+                            {transitMeta.emoji}
+                            {' '}
+                            {transitMeta.shortLabel}
+                          </span>
+                          {item.transitDuration && (
+                            <span className="shrink-0 text-ink font-semibold tabular-nums">
+                              {item.transitDuration}
+                            </span>
+                          )}
+                          {item.transitDetail && (
+                            <span className="truncate text-subtle">
+                              ·
+                              {' '}
+                              {item.transitDetail}
+                            </span>
+                          )}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => onAdd(dayIdx)}
-                        className="inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-canvas px-2.5 py-1 text-[11px] text-ink font-semibold transition hover:bg-obsidian hover:text-white"
-                      >
-                        <Plus className="h-3 w-3" />
-                        <span>详细添加</span>
-                      </button>
+
+                      <CompactStopRow
+                        item={item}
+                        stopNumber={idx + 1}
+                        dayColor={activeDayColor}
+                        active={focusedItemId === item.id || detailItemId === item.id}
+                        isLast={idx === activeDayItems.length - 1}
+                        onOpenDetail={() => {
+                          setFocusedItemId(item.id)
+                          setDetailItemId(item.id)
+                        }}
+                      />
                     </div>
-                  </div>
+                  )
+                })}
+              </div>
+            )}
+      </div>
 
-                  {/* Stops + Between-Stop Transit Connectors */}
-                  {dayItems.length > 0 && (
-                    <div className="flex flex-col">
-                      {dayItems.map((item, idx) => (
-                        <div key={item.id}>
-                          {idx > 0 && (
-                            <TransitConnector
-                              item={item}
-                              onSave={patch => onPatchItem(item.id, patch)}
-                            />
-                          )}
-                          <DocumentStopCard
-                            item={item}
-                            stopNumber={idx + 1}
-                            dayColor={dayColor}
-                            trip={trip}
-                            focused={focusedItemId === item.id}
-                            isFirst={idx === 0}
-                            isLast={idx === dayItems.length - 1}
-                            onFocus={() => {
-                              setFocusedItemId(item.id)
-                              onSelectDay(dayIdx)
-                            }}
-                            onPatch={patch => onPatchItem(item.id, patch)}
-                            onEditModal={() => onEdit(item)}
-                            onDelete={() => onDelete(item.id)}
-                            onMoveUp={() => onMove(dayIdx, idx, -1, dayItems)}
-                            onMoveDown={() => onMove(dayIdx, idx, 1, dayItems)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+      {/* Fast Autocomplete Quick Add */}
+      {canEdit && (
+        <QuickPlaceAddBar
+          dayIndex={activeDayIdx}
+          nextStopNumber={activeDayItems.length + 1}
+          destination={trip.destination}
+          countryCode={trip.countryCode}
+          onAddStop={(title, place) => onQuickAdd(activeDayIdx, title, activeDayItems.length, place)}
+        />
+      )}
+    </div>
+  )
 
-                  {/* Instant Autocomplete Quick-Add Line */}
-                  <QuickPlaceAddBar
-                    dayIndex={dayIdx}
-                    nextStopNumber={dayItems.length + 1}
-                    destination={trip.destination}
-                    countryCode={trip.countryCode}
-                    onAddStop={(title, place) => onQuickAdd(dayIdx, title, dayItems.length, place)}
-                  />
-                </section>
-              )
-            })}
-          </div>
-        </article>
+  return (
+    <>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        {/* Left / Main Column */}
+        <div className="min-w-0 lg:col-span-6 xl:col-span-6">
+          {viewMode === 'overview' ? renderOverviewList() : renderSingleDayWorkspace()}
+        </div>
 
-        {/* Right: Truly Sticky Interactive Route Map */}
-        <div
-          className={`lg:sticky lg:top-4 lg:col-span-5 lg:h-[calc(100dvh-2rem)] ${
-            mobilePane === 'doc' ? 'hidden lg:block' : 'block h-[72dvh]'
-          }`}
-        >
+        {/* Desktop Right Column: Always-Synced Clean Map */}
+        <div className="hidden lg:sticky lg:top-4 lg:col-span-6 xl:col-span-6 lg:block lg:h-[calc(100dvh-2rem)]">
           <ItineraryMap
             trip={trip}
             activeDay={mapDayFilter}
-            onChangeActiveDay={setMapDayFilter}
+            onChangeActiveDay={next => onChangeView(next === 'all' ? 'overview' : next)}
             focusedItemId={focusedItemId}
             onSelectItem={handleSelectFromMap}
             onBatchGeocode={() => onBatchGeocode(mapDayFilter)}
@@ -1000,6 +884,78 @@ export function ItineraryTab({
           />
         </div>
       </div>
-    </div>
+
+      {/* Mobile Full-Screen Map Sub-Page Overlay */}
+      {showMobileMap && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden">
+          <div className="safe-top-bar flex items-center justify-between gap-2 border-b border-border/70 bg-surface px-4 pb-3">
+            <button
+              type="button"
+              onClick={() => setShowMobileMap(false)}
+              className="inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full bg-canvas px-3 py-1.5 text-xs text-ink font-semibold"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{viewMode === 'overview' ? '返回总览' : `返回 Day ${activeDayIdx + 1}`}</span>
+            </button>
+            <span className="text-sm text-ink font-bold tabular-nums">
+              {viewMode === 'overview'
+                ? '全行程路线总览'
+                : `Day ${activeDayIdx + 1} · ${activeDateStr.slice(5)} 路线`}
+            </span>
+            <span className="w-16" />
+          </div>
+
+          <div className="min-h-0 flex-1 p-3">
+            <ItineraryMap
+              trip={trip}
+              activeDay={mapDayFilter}
+              onChangeActiveDay={next => onChangeView(next === 'all' ? 'overview' : next)}
+              focusedItemId={focusedItemId}
+              onSelectItem={(item) => {
+                setFocusedItemId(item.id)
+                setDetailItemId(item.id)
+              }}
+              onBatchGeocode={() => onBatchGeocode(mapDayFilter)}
+              geocoding={geocoding}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Level 3: Stop Detail Drawer */}
+      <StopDetailDrawer
+        item={detailContext?.item ?? null}
+        stopNumber={detailContext?.stopNumber ?? 1}
+        trip={trip}
+        canEdit={canEdit}
+        isFirst={(detailContext?.index ?? 0) === 0}
+        isLast={!detailContext || detailContext.index >= detailContext.dayItems.length - 1}
+        onClose={() => setDetailItemId(null)}
+        onPatch={onPatchItem}
+        onEditFull={onEdit}
+        onDelete={onDelete}
+        onMoveUp={() => {
+          if (detailContext)
+            onMove(detailContext.dayIndex, detailContext.index, -1, detailContext.dayItems)
+        }}
+        onMoveDown={() => {
+          if (detailContext)
+            onMove(detailContext.dayIndex, detailContext.index, 1, detailContext.dayItems)
+        }}
+        onMoveToDay={onMoveToDay}
+        onCopy={onCopy}
+      />
+
+      {/* Trip Notes / Hotel Info Modal */}
+      {showNotesModal && (
+        <TripNotesModal
+          notes={trip.notes || ''}
+          canEdit={canEdit}
+          onClose={() => setShowNotesModal(false)}
+          onSave={onUpdateTripNotes}
+          onCopy={onCopy}
+        />
+      )}
+    </>
   )
 }
