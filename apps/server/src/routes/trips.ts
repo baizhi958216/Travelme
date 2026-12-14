@@ -37,6 +37,7 @@ tripRoutes.get('/', async (c) => {
         id: users.id,
         name: users.name,
         avatarColor: users.avatarColor,
+        avatarUrl: users.avatarUrl,
       })
       .from(tripMembers)
       .innerJoin(users, eq(tripMembers.userId, users.id))
@@ -47,7 +48,7 @@ tripRoutes.get('/', async (c) => {
       counts.set(r.tripId, (counts.get(r.tripId) ?? 0) + 1)
       const list = previews.get(r.tripId) ?? []
       if (list.length < 4) {
-        list.push({ id: r.id, name: r.name, avatarColor: r.avatarColor })
+        list.push({ id: r.id, name: r.name, avatarColor: r.avatarColor, avatarUrl: r.avatarUrl || '' })
         previews.set(r.tripId, list)
       }
     }
@@ -127,7 +128,7 @@ tripRoutes.post('/', async (c) => {
     trip: toTripDTO(created, {
       role: 'owner',
       memberCount: 1,
-      memberPreviews: [{ id: user.id, name: user.name, avatarColor: user.avatarColor }],
+      memberPreviews: [{ id: user.id, name: user.name, avatarColor: user.avatarColor, avatarUrl: user.avatarUrl || '' }],
     }),
   }, 201)
 })
@@ -189,6 +190,7 @@ tripRoutes.get('/:id', async (c) => {
           email: users.email,
           name: users.name,
           avatarColor: users.avatarColor,
+          avatarUrl: users.avatarUrl,
         },
       })
       .from(tripMembers)

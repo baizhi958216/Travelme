@@ -6,6 +6,7 @@ interface RoomClient {
   userId: string
   name: string
   avatarColor: string
+  avatarUrl?: string
   activeTab: string
 }
 
@@ -65,6 +66,7 @@ class CollaborationHub {
         userId: c.userId,
         name: c.name,
         avatarColor: c.avatarColor,
+        avatarUrl: c.avatarUrl || '',
         activeTab: c.activeTab,
       })
     }

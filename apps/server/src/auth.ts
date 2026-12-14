@@ -69,6 +69,7 @@ export async function verifyUserToken(token: string): Promise<UserPublic | null>
         email: users.email,
         name: users.name,
         avatarColor: users.avatarColor,
+        avatarUrl: users.avatarUrl,
       })
       .from(users)
       .where(eq(users.id, userId))

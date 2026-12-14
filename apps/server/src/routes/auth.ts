@@ -1,7 +1,7 @@
 import type { UserPublic } from '@travelme/shared'
 import type { OAuthProvider } from '../oauth.js'
 import type { AppEnv } from '../types.js'
-import { LoginSchema, RegisterSchema } from '@travelme/shared'
+import { LoginSchema, RegisterSchema, UpdateProfileSchema } from '@travelme/shared'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { hashPassword, pickAvatarColor, signUserToken, verifyPassword } from '../auth.js'
@@ -46,6 +46,7 @@ authRoutes.post('/register', async (c) => {
       email: users.email,
       name: users.name,
       avatarColor: users.avatarColor,
+      avatarUrl: users.avatarUrl,
     })
 
   const token = await signUserToken(created)
@@ -68,12 +69,53 @@ authRoutes.post('/login', async (c) => {
     email: userRow.email,
     name: userRow.name,
     avatarColor: userRow.avatarColor,
+    avatarUrl: userRow.avatarUrl || '',
   }
   const token = await signUserToken(user)
   return c.json({ token, user })
 })
 
 authRoutes.get('/me', requireAuth, c => c.json({ user: c.get('user') }))
+
+authRoutes.patch('/me', requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null)
+  const parsed = UpdateProfileSchema.safeParse(body)
+  if (!parsed.success)
+    return c.json({ error: parsed.error.issues[0]?.message || '参数错误' }, 400)
+
+  const currentUser = c.get('user')
+  const updates: Partial<{ name: string, avatarColor: string, avatarUrl: string }> = {}
+  if (parsed.data.name !== undefined)
+    updates.name = parsed.data.name.trim()
+  if (parsed.data.avatarColor !== undefined)
+    updates.avatarColor = parsed.data.avatarColor
+  if (parsed.data.avatarUrl !== undefined) {
+    const trimmed = parsed.data.avatarUrl.trim()
+    if (trimmed && !trimmed.startsWith('/api/media/') && !/^https?:\/\//i.test(trimmed))
+      return c.json({ error: '头像地址格式不正确' }, 400)
+    updates.avatarUrl = trimmed
+  }
+
+  if (Object.keys(updates).length === 0)
+    return c.json({ user: currentUser })
+
+  const [updated] = await db
+    .update(users)
+    .set(updates)
+    .where(eq(users.id, currentUser.id))
+    .returning({
+      id: users.id,
+      email: users.email,
+      name: users.name,
+      avatarColor: users.avatarColor,
+      avatarUrl: users.avatarUrl,
+    })
+
+  if (!updated)
+    return c.json({ error: '用户不存在' }, 404)
+
+  return c.json({ user: updated })
+})
 
 authRoutes.get('/providers', c => c.json({ providers: getProviderAvailability() }))
 

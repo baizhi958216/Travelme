@@ -23,6 +23,16 @@ export async function ensureSchema(): Promise<void> {
       name TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       avatar_color TEXT NOT NULL DEFAULT '#7FB69E',
+      avatar_url TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS media (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      owner_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      mime_type TEXT NOT NULL,
+      data BYTEA NOT NULL,
+      size INTEGER NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
@@ -87,6 +97,7 @@ export async function ensureSchema(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT '';
     ALTER TABLE trips ADD COLUMN IF NOT EXISTS cover_url TEXT NOT NULL DEFAULT '';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_mode TEXT NOT NULL DEFAULT 'none';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_detail TEXT NOT NULL DEFAULT '';

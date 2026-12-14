@@ -254,6 +254,7 @@ export async function upsertOAuthUser(
         email: users.email,
         name: users.name,
         avatarColor: users.avatarColor,
+        avatarUrl: users.avatarUrl,
       },
     })
     .from(oauthAccounts)
@@ -273,6 +274,7 @@ export async function upsertOAuthUser(
       email: users.email,
       name: users.name,
       avatarColor: users.avatarColor,
+      avatarUrl: users.avatarUrl,
     })
     .from(users)
     .where(eq(users.email, profile.email))
@@ -292,6 +294,7 @@ export async function upsertOAuthUser(
         email: users.email,
         name: users.name,
         avatarColor: users.avatarColor,
+        avatarUrl: users.avatarUrl,
       })
     userRow = created
   }

@@ -1,5 +1,7 @@
+import type { Buffer } from 'node:buffer'
 import {
   boolean,
+  customType,
   doublePrecision,
   integer,
   jsonb,
@@ -10,12 +12,28 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
+const bytea = customType<{ data: Buffer, driverData: Buffer }>({
+  dataType() {
+    return 'bytea'
+  },
+})
+
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
   avatarColor: text('avatar_color').notNull().default('#7FB69E'),
+  avatarUrl: text('avatar_url').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+export const media = pgTable('media', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
+  mimeType: text('mime_type').notNull(),
+  data: bytea('data').notNull(),
+  size: integer('size').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
