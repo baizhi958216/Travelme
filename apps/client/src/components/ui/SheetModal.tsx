@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 interface SheetModalProps {
   title: string
@@ -20,33 +20,47 @@ export function SheetModal({
   footer,
   children,
 }: SheetModalProps) {
+  const [closing, setClosing] = useState(false)
+
+  const requestClose = useCallback(() => {
+    if (closing)
+      return
+    setClosing(true)
+    window.setTimeout(() => {
+      onClose()
+    }, 180)
+  }, [closing, onClose])
+
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if (e.key === 'Escape')
-        onClose()
+        requestClose()
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  }, [requestClose])
+
+  const fullTitle = mutedTitle ? `${title}${mutedTitle}` : title
 
   return (
     <div
-      className="fixed inset-0 z-1000 flex items-end justify-center bg-black/32 p-0 backdrop-blur-[5px] sm:items-center sm:p-4"
-      onClick={onClose}
+      className={`fixed inset-0 z-1000 flex items-end justify-center bg-black/38 p-0 backdrop-blur-[4px] sm:items-center sm:p-4 ${
+        closing ? 'tm-backdrop-exit' : 'tm-backdrop-enter'
+      }`}
+      onClick={requestClose}
     >
       <div
         style={{ maxWidth }}
         onClick={e => e.stopPropagation()}
-        className="max-h-[92dvh] w-full flex flex-col overflow-hidden rounded-t-[28px] bg-[#F4F5F7] shadow-[0_32px_80px_-16px_rgba(17,17,17,0.32)] ring-1 ring-black/[0.06] sm:rounded-[28px]"
+        className={`max-h-[92dvh] w-full flex flex-col overflow-hidden border border-black/[0.05] rounded-t-[28px] bg-surface shadow-[0_24px_60px_-16px_rgba(20,21,24,0.32)] sm:rounded-[28px] ${
+          closing ? 'tm-sheet-exit' : 'tm-sheet-enter'
+        }`}
       >
-        {/* Top Bar (Shot 3 Trip details style) */}
-        <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-5">
+        {/* Clean Editorial Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-border/80 px-6 py-4.5">
           <div>
-            <h2 className="m-0 text-[24px] font-bold leading-tight tracking-tight">
-              <span className="text-ink">{title}</span>
-              {mutedTitle && (
-                <span className="ml-1.5 text-subtle font-normal">{mutedTitle}</span>
-              )}
+            <h2 className="m-0 text-lg text-ink font-semibold leading-snug tracking-tight font-serif">
+              {fullTitle}
             </h2>
             {subtitle && (
               <p className="mb-0 mt-1 text-xs text-muted">{subtitle}</p>
@@ -55,22 +69,22 @@ export function SheetModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="关闭"
-            className="h-9 w-9 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-surface text-ink shadow-[0_2px_8px_rgba(17,17,17,0.07)] transition active:scale-95 hover:bg-soft"
+            className="h-8.5 w-8.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-soft/75 text-muted transition-all active:scale-92 hover:bg-soft hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="no-scrollbar flex-1 overflow-y-auto px-6 pb-4 pt-1">
+        <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-5">
           {children}
         </div>
 
-        {/* Bottom Full-Width Action Bar */}
+        {/* Bottom Action Bar */}
         {footer && (
-          <div className="safe-bottom px-6 pb-5 pt-2">
+          <div className="safe-bottom border-t border-border/80 bg-canvas/55 px-6 py-4">
             {footer}
           </div>
         )}

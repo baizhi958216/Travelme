@@ -25,29 +25,29 @@ import {
 
 export const COVER_THEMES: Record<string, { gradient: string, accent: string, label: string }> = {
   sky: {
-    gradient: 'linear-gradient(135deg, #2563EB 0%, #60A5FA 100%)',
-    accent: '#3B82F6',
-    label: '冰川蓝',
+    gradient: 'linear-gradient(145deg, #273B47 0%, #3E5866 100%)',
+    accent: '#1D4E5F',
+    label: '海雾蓝',
   },
   sage: {
-    gradient: 'linear-gradient(135deg, #18181B 0%, #3F3F46 100%)',
-    accent: '#18181B',
-    label: '曜石黑',
+    gradient: 'linear-gradient(145deg, #2A352E 0%, #445349 100%)',
+    accent: '#2F5D46',
+    label: '松林绿',
   },
   apricot: {
-    gradient: 'linear-gradient(135deg, #C2410C 0%, #FB923C 100%)',
-    accent: '#EA580C',
-    label: '落日橙',
+    gradient: 'linear-gradient(145deg, #52392D 0%, #735243 100%)',
+    accent: '#9A4D2E',
+    label: '陶土棕',
   },
   lavender: {
-    gradient: 'linear-gradient(135deg, #4338CA 0%, #818CF8 100%)',
-    accent: '#6366F1',
-    label: '暮夜蓝',
+    gradient: 'linear-gradient(145deg, #2E3240 0%, #464B5E 100%)',
+    accent: '#475569',
+    label: '石板灰',
   },
   sakura: {
-    gradient: 'linear-gradient(135deg, #BE123C 0%, #FB7185 100%)',
-    accent: '#E11D48',
-    label: '晚霞红',
+    gradient: 'linear-gradient(145deg, #4A3238 0%, #6B4952 100%)',
+    accent: '#7F3D4B',
+    label: '暮山绯',
   },
 }
 
@@ -138,14 +138,14 @@ export const TRANSIT_META: Record<TransitMode, {
 }
 
 export const DAY_COLORS = [
-  '#111111',
-  '#2563EB',
-  '#059669',
-  '#EA580C',
-  '#7C3AED',
-  '#DB2777',
-  '#0891B2',
-  '#CA8A04',
+  '#18181B',
+  '#1D4E5F',
+  '#2F5D46',
+  '#9A4D2E',
+  '#52525B',
+  '#7F3D4B',
+  '#3B5978',
+  '#785E3B',
 ]
 
 export function getDayColor(dayIndex: number): string {

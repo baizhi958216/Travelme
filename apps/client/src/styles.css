@@ -1,7 +1,10 @@
 :root {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  color: #111111;
-  background-color: #F4F5F7;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  color: #141518;
+  background-color: #F5F6F8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
   color-scheme: light;
 }
@@ -21,13 +24,45 @@ body {
   overflow-x: clip;
   overscroll-behavior-x: none;
   min-height: 100dvh;
-  background-color: #F4F5F7;
-  color: #111111;
+  background-color: #F5F6F8;
+  color: #141518;
 }
 
-.font-serif-italic {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-style: italic;
+/* Subtle airy sky-mist top wash (inspired by editorial travel apps) */
+.tm-sky-wash {
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(186, 230, 253, 0.42), rgba(245, 246, 248, 0) 70%);
+}
+
+/* Signature AI prompt pill bar with delicate luminous cyan-blue rim */
+.tm-ai-shell {
+  padding: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(125deg, #7DD3FC 0%, #38BDF8 45%, #818CF8 100%);
+  box-shadow: 0 8px 24px -10px rgba(56, 189, 248, 0.38);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tm-ai-shell:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -10px rgba(56, 189, 248, 0.48);
+}
+
+.tm-ai-inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+}
+
+/* Floating obsidian mobile dock */
+.tm-floating-dock {
+  background: rgba(20, 21, 24, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 16px 36px -10px rgba(20, 21, 24, 0.46), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
 }
 
 .safe-top {
@@ -35,19 +70,19 @@ body {
 }
 
 .safe-top-bar {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
 }
 
 .safe-top-header {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 16px) !important;
 }
 
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px) !important;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px) !important;
 }
 
 .safe-bottom-bar {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -63,7 +98,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Seamless borderless AntD v6 controls inside Dribbble white row cards */
+/* Inline borderless AntD v6 controls inside clean form rows */
 .sheet-inline-control .ant-select,
 .sheet-inline-control .ant-select-outlined,
 .sheet-inline-control .ant-select-focused,
@@ -82,7 +117,7 @@ body {
   background: transparent !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
-  min-height: 26px !important;
+  min-height: 24px !important;
   height: auto !important;
 }
 
@@ -104,95 +139,103 @@ body {
 .sheet-inline-control .ant-input-number-input,
 .sheet-inline-control .ant-input {
   font-size: 14px !important;
-  font-weight: 600 !important;
-  color: #111111 !important;
+  font-weight: 500 !important;
+  color: #141518 !important;
   padding: 0 !important;
 }
 
 .sheet-inline-control .ant-select-arrow {
   right: 0 !important;
-  color: #A1A1AA !important;
+  color: #949AA6 !important;
 }
 
-/* Crisp dropdown popups */
+/* Soft modern AntD inputs & dropdowns */
 .ant-select-dropdown {
-  border-radius: 18px !important;
+  border-radius: 16px !important;
   padding: 6px !important;
-  box-shadow: 0 16px 40px -8px rgba(17, 17, 17, 0.16) !important;
-  border: 1px solid rgba(17, 17, 17, 0.06) !important;
+  box-shadow: 0 16px 36px -10px rgba(20, 21, 24, 0.16) !important;
+  border: 1px solid rgba(20, 21, 24, 0.06) !important;
 }
 
 .ant-select-dropdown .ant-select-item {
-  border-radius: 11px !important;
+  border-radius: 10px !important;
   font-size: 13px !important;
-  color: #111111 !important;
+  color: #141518 !important;
 }
 
 .ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-  background-color: #F4F5F7 !important;
-  color: #111111 !important;
+  background-color: #F5F6F8 !important;
+  color: #141518 !important;
 }
 
 .ant-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-  background-color: #141416 !important;
+  background-color: #141518 !important;
   color: #FFFFFF !important;
   font-weight: 600 !important;
 }
 
 .ant-picker-dropdown .ant-picker-panel-container {
-  border-radius: 20px !important;
-  box-shadow: 0 16px 40px -8px rgba(17, 17, 17, 0.16) !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(20, 21, 24, 0.06) !important;
+  box-shadow: 0 16px 36px -10px rgba(20, 21, 24, 0.16) !important;
 }
 
-/* Clean AntD Drawer & Popconfirm harmony */
+/* Clean AntD Drawer harmony */
 .ant-drawer .ant-drawer-content {
-  background: #F4F5F7 !important;
+  background: #FFFFFF !important;
 }
 
 .ant-drawer .ant-drawer-header {
-  background: #F4F5F7 !important;
-  border-bottom: none !important;
-  padding: 20px 22px 12px !important;
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #EFF1F5 !important;
+  padding: 18px 22px !important;
 }
 
 .ant-input,
 .ant-input-affix-wrapper,
 .ant-select-selector {
-  border-color: transparent !important;
-  box-shadow: 0 2px 10px rgba(17, 17, 17, 0.04) !important;
+  border: 1px solid #E5E8EE !important;
+  box-shadow: none !important;
   background-color: #FFFFFF !important;
-  border-radius: 16px !important;
+  border-radius: 14px !important;
+}
+
+.ant-input-affix-wrapper .ant-input {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 
 .ant-input:focus,
 .ant-input-affix-wrapper-focused,
 .ant-select-focused .ant-select-selector {
-  box-shadow: 0 0 0 2px rgba(20, 20, 22, 0.14), 0 2px 10px rgba(17, 17, 17, 0.04) !important;
+  border-color: #141518 !important;
+  box-shadow: 0 0 0 3px rgba(20, 21, 24, 0.06) !important;
 }
 
 .ant-btn-primary {
-  background: #141416 !important;
-  border-color: #141416 !important;
-  border-radius: 999px !important;
+  background: #141518 !important;
+  border-color: #141518 !important;
+  border-radius: 9999px !important;
   box-shadow: none !important;
 }
 
 .ant-btn-default {
-  border-radius: 999px !important;
+  border-radius: 9999px !important;
+  border-color: #E5E8EE !important;
 }
 
 /* Leaflet map polish */
 .leaflet-container {
   font-family: inherit !important;
-  background: #ECEEF2 !important;
+  background: #ECEFF4 !important;
   z-index: 1;
 }
 
 .leaflet-control-attribution {
   font-size: 10px !important;
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(6px);
-  border-top-left-radius: 8px;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-top-left-radius: 10px;
 }
 
 .tm-stop-pin {
@@ -204,49 +247,228 @@ body {
   border-radius: 999px;
   color: #FFFFFF;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   border: 2.5px solid #FFFFFF;
-  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.28);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 6px 16px rgba(20, 21, 24, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
   cursor: pointer;
 }
 
 .tm-stop-pin.is-active {
-  transform: scale(1.24);
-  box-shadow: 0 0 0 5px rgba(17, 17, 17, 0.18), 0 8px 20px rgba(17, 17, 17, 0.35);
+  transform: scale(1.22);
+  box-shadow: 0 0 0 5px rgba(14, 165, 233, 0.22), 0 8px 20px rgba(20, 21, 24, 0.32);
 }
 
 .tm-route-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #111111;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #141518;
   font-size: 11px;
-  font-weight: 700;
-  border: 1.5px solid currentColor;
-  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.15);
-  backdrop-filter: blur(8px);
+  font-weight: 600;
+  border: 1px solid rgba(20, 21, 24, 0.08);
+  box-shadow: 0 4px 14px rgba(20, 21, 24, 0.12);
   pointer-events: auto;
   cursor: pointer;
 }
 
 .tm-route-badge-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
 }
 
 .leaflet-popup-content-wrapper {
   border-radius: 16px !important;
-  box-shadow: 0 12px 32px rgba(17, 17, 17, 0.16) !important;
+  box-shadow: 0 14px 32px rgba(20, 21, 24, 0.16) !important;
+  border: 1px solid rgba(20, 21, 24, 0.06);
   padding: 2px !important;
 }
 
 .leaflet-popup-content {
-  margin: 10px 14px !important;
+  margin: 12px 16px !important;
+}
+
+/* ==========================================================================
+   TravelMe Motion System (60fps GPU-accelerated transitions & micro-interactions)
+   ========================================================================== */
+:root {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tm-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tm-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tm-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tm-slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tm-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tm-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tm-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tm-sheet-down {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+
+@keyframes tm-pop {
+  0% {
+    transform: scale(0.84);
+  }
+  65% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tm-page-enter {
+  animation: tm-page-in 320ms var(--ease-out-expo) both;
+}
+
+.tm-tab-enter {
+  animation: tm-tab-in 240ms var(--ease-out-expo) both;
+}
+
+.tm-slide-forward {
+  animation: tm-slide-in-right 280ms var(--ease-out-expo) both;
+}
+
+.tm-slide-back {
+  animation: tm-slide-in-left 280ms var(--ease-out-expo) both;
+}
+
+.tm-backdrop-enter {
+  animation: tm-backdrop-in 220ms ease-out both;
+}
+
+.tm-backdrop-exit {
+  animation: tm-backdrop-out 180ms ease-in both;
+}
+
+.tm-sheet-enter {
+  animation: tm-sheet-up 300ms var(--ease-out-expo) both;
+}
+
+.tm-sheet-exit {
+  animation: tm-sheet-down 180ms ease-in both;
+}
+
+.tm-pop {
+  animation: tm-pop 280ms var(--ease-spring) both;
+}
+
+/* Staggered card / row entrance */
+.tm-stagger > * {
+  animation: tm-tab-in 320ms var(--ease-out-expo) both;
+}
+.tm-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.tm-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.tm-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.tm-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.tm-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.tm-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.tm-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.tm-stagger > *:nth-child(8) { animation-delay: 280ms; }
+
+/* Smooth AntD Drawer & Modal easing harmony */
+.ant-drawer .ant-drawer-content-wrapper {
+  transition: transform 320ms var(--ease-out-expo) !important;
+}
+
+.ant-drawer .ant-drawer-mask {
+  backdrop-filter: blur(4px);
+  transition: opacity 240ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-page-enter,
+  .tm-tab-enter,
+  .tm-slide-forward,
+  .tm-slide-back,
+  .tm-backdrop-enter,
+  .tm-backdrop-exit,
+  .tm-sheet-enter,
+  .tm-sheet-exit,
+  .tm-pop,
+  .tm-stagger > * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -25,7 +25,7 @@ const themeConfig = {
     borderRadius: 14,
     borderRadiusLG: 20,
     borderRadiusSM: 10,
-    fontFamily: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+    fontFamily: '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif',
   },
   components: {
     Button: {
