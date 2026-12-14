@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../lib/api'
+import { api, resolveMediaUrl } from '../lib/api'
 
 const PHOTO_STORAGE_KEY = 'travelme_dest_photos_v1'
 const memoryCache = new Map<string, string>()
@@ -73,7 +73,7 @@ async function fetchDestinationPhoto(destination: string): Promise<string> {
 }
 
 export function useDestinationPhoto(destination: string, explicitUrl?: string): string {
-  const trimmedExplicit = (explicitUrl || '').trim()
+  const trimmedExplicit = resolveMediaUrl(explicitUrl)
   const key = destination.trim().toLowerCase()
 
   const [url, setUrl] = useState<string>(() => {

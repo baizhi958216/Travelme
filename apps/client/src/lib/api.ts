@@ -29,6 +29,15 @@ export function setToken(token: string | null): void {
     localStorage.removeItem(TOKEN_KEY)
 }
 
+export function resolveMediaUrl(url?: string | null): string {
+  const trimmed = (url || '').trim()
+  if (!trimmed)
+    return ''
+  if (trimmed.startsWith('/api/') && API_BASE)
+    return `${API_BASE}${trimmed}`
+  return trimmed
+}
+
 export function isTauriRuntime(): boolean {
   return '__TAURI_INTERNALS__' in window
     || window.location.protocol === 'tauri:'
@@ -108,6 +117,18 @@ export const api = {
   },
   me() {
     return request<{ user: UserPublic }>('/api/auth/me')
+  },
+  updateProfile(body: { name?: string, avatarColor?: string, avatarUrl?: string }) {
+    return request<{ user: UserPublic }>('/api/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  uploadMedia(dataUrl: string) {
+    return request<{ id: string, url: string }>('/api/media', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl }),
+    })
   },
   oauthProviders() {
     return request<{ providers: Record<'github' | 'google' | 'apple', boolean> }>('/api/auth/providers')
