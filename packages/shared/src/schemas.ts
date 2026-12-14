@@ -60,6 +60,16 @@ export const LoginSchema = z.object({
   password: z.string().min(1, '请输入密码'),
 })
 
+export const UpdateProfileSchema = z.object({
+  name: z.string().trim().min(1, '请输入昵称').max(32, '昵称最多 32 个字符').optional(),
+  avatarColor: z.string().regex(/^#[0-9A-F]{6}$/i, '头像颜色格式不正确').optional(),
+  avatarUrl: z.string().max(1000).optional(),
+})
+
+export const UploadMediaSchema = z.object({
+  dataUrl: z.string().min(32, '图片数据无效').max(4_000_000, '图片体积过大'),
+})
+
 export const CreateTripSchema = z.object({
   title: z.string().min(1, '请输入行程名称').max(80),
   destination: z.string().min(1, '请输入目的地').max(80),
@@ -138,6 +148,7 @@ export interface UserPublic {
   email: string
   name: string
   avatarColor: string
+  avatarUrl?: string
 }
 
 export interface TripMemberDTO {
@@ -151,6 +162,7 @@ export interface TripMemberPreviewDTO {
   id: string
   name: string
   avatarColor: string
+  avatarUrl?: string
 }
 
 export interface TripDTO {
@@ -275,6 +287,7 @@ export interface PresenceUser {
   userId: string
   name: string
   avatarColor: string
+  avatarUrl?: string
   activeTab: string
 }
 
