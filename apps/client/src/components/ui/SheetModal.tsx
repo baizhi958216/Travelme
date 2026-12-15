@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 interface SheetModalProps {
   title: string
@@ -42,7 +43,7 @@ export function SheetModal({
 
   const fullTitle = mutedTitle ? `${title}${mutedTitle}` : title
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 z-1000 flex items-end justify-center bg-black/38 p-0 backdrop-blur-[4px] sm:items-center sm:p-4 ${
         closing ? 'tm-backdrop-exit' : 'tm-backdrop-enter'
@@ -52,14 +53,15 @@ export function SheetModal({
       <div
         style={{ maxWidth }}
         onClick={e => e.stopPropagation()}
-        className={`max-h-[92dvh] w-full flex flex-col overflow-hidden border border-black/[0.05] rounded-t-[28px] bg-surface shadow-[0_24px_60px_-16px_rgba(20,21,24,0.32)] sm:rounded-[28px] ${
+        className={`tm-sheet-surface max-h-[92dvh] w-full flex flex-col overflow-hidden border border-black/[0.05] rounded-t-[28px] bg-surface shadow-[0_24px_60px_-16px_rgba(20,21,24,0.32)] sm:rounded-[28px] ${
           closing ? 'tm-sheet-exit' : 'tm-sheet-enter'
         }`}
       >
+        <div className="tm-sheet-grabber" aria-hidden="true" />
         {/* Clean Editorial Header */}
         <div className="flex items-start justify-between gap-3 border-b border-border/80 px-6 py-4.5">
           <div>
-            <h2 className="m-0 text-lg text-ink font-semibold leading-snug tracking-tight font-serif">
+            <h2 className="m-0 text-lg text-ink font-semibold leading-snug tracking-[-0.02em]">
               {fullTitle}
             </h2>
             {subtitle && (
@@ -89,6 +91,7 @@ export function SheetModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

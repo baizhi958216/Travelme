@@ -13,6 +13,8 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  border-style: solid;
+  border-width: 0;
 }
 
 html,
@@ -39,13 +41,17 @@ body {
   padding: 1.5px;
   border-radius: 9999px;
   background: linear-gradient(125deg, #7DD3FC 0%, #38BDF8 45%, #818CF8 100%);
-  box-shadow: 0 8px 24px -10px rgba(56, 189, 248, 0.38);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 6px 20px -10px rgba(56, 189, 248, 0.24);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .tm-ai-shell:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px -10px rgba(56, 189, 248, 0.48);
+  box-shadow: 0 10px 24px -10px rgba(56, 189, 248, 0.34);
+}
+
+.tm-ai-shell:active {
+  transform: scale(0.99);
 }
 
 .tm-ai-inner {
@@ -96,133 +102,6 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-/* Inline borderless AntD v6 controls inside clean form rows */
-.sheet-inline-control .ant-select,
-.sheet-inline-control .ant-select-outlined,
-.sheet-inline-control .ant-select-focused,
-.sheet-inline-control .ant-select-selector,
-.sheet-inline-control .ant-picker,
-.sheet-inline-control .ant-picker-outlined,
-.sheet-inline-control .ant-picker-focused,
-.sheet-inline-control .ant-input-number,
-.sheet-inline-control .ant-input-number-outlined,
-.sheet-inline-control .ant-input-number-focused,
-.sheet-inline-control .ant-input,
-.sheet-inline-control .ant-input-affix-wrapper {
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-  min-height: 24px !important;
-  height: auto !important;
-}
-
-.sheet-inline-control .ant-select-open,
-.sheet-inline-control .ant-select-focused .ant-select-selector {
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-.sheet-inline-control .ant-picker {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-}
-
-.sheet-inline-control .ant-picker-input > input,
-.sheet-inline-control .ant-select-selection-item,
-.sheet-inline-control .ant-select-selection-placeholder,
-.sheet-inline-control .ant-input-number-input,
-.sheet-inline-control .ant-input {
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  color: #141518 !important;
-  padding: 0 !important;
-}
-
-.sheet-inline-control .ant-select-arrow {
-  right: 0 !important;
-  color: #949AA6 !important;
-}
-
-/* Soft modern AntD inputs & dropdowns */
-.ant-select-dropdown {
-  border-radius: 16px !important;
-  padding: 6px !important;
-  box-shadow: 0 16px 36px -10px rgba(20, 21, 24, 0.16) !important;
-  border: 1px solid rgba(20, 21, 24, 0.06) !important;
-}
-
-.ant-select-dropdown .ant-select-item {
-  border-radius: 10px !important;
-  font-size: 13px !important;
-  color: #141518 !important;
-}
-
-.ant-select-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
-  background-color: #F5F6F8 !important;
-  color: #141518 !important;
-}
-
-.ant-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
-  background-color: #141518 !important;
-  color: #FFFFFF !important;
-  font-weight: 600 !important;
-}
-
-.ant-picker-dropdown .ant-picker-panel-container {
-  border-radius: 18px !important;
-  border: 1px solid rgba(20, 21, 24, 0.06) !important;
-  box-shadow: 0 16px 36px -10px rgba(20, 21, 24, 0.16) !important;
-}
-
-/* Clean AntD Drawer harmony */
-.ant-drawer .ant-drawer-content {
-  background: #FFFFFF !important;
-}
-
-.ant-drawer .ant-drawer-header {
-  background: #FFFFFF !important;
-  border-bottom: 1px solid #EFF1F5 !important;
-  padding: 18px 22px !important;
-}
-
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-select-selector {
-  border: 1px solid #E5E8EE !important;
-  box-shadow: none !important;
-  background-color: #FFFFFF !important;
-  border-radius: 14px !important;
-}
-
-.ant-input-affix-wrapper .ant-input {
-  border: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-
-.ant-input:focus,
-.ant-input-affix-wrapper-focused,
-.ant-select-focused .ant-select-selector {
-  border-color: #141518 !important;
-  box-shadow: 0 0 0 3px rgba(20, 21, 24, 0.06) !important;
-}
-
-.ant-btn-primary {
-  background: #141518 !important;
-  border-color: #141518 !important;
-  border-radius: 9999px !important;
-  box-shadow: none !important;
-}
-
-.ant-btn-default {
-  border-radius: 9999px !important;
-  border-color: #E5E8EE !important;
 }
 
 /* Leaflet map polish */
@@ -399,19 +278,19 @@ body {
 }
 
 .tm-page-enter {
-  animation: tm-page-in 320ms var(--ease-out-expo) both;
+  animation: tm-page-in 320ms var(--ease-out-expo) backwards;
 }
 
 .tm-tab-enter {
-  animation: tm-tab-in 240ms var(--ease-out-expo) both;
+  animation: tm-tab-in 240ms var(--ease-out-expo) backwards;
 }
 
 .tm-slide-forward {
-  animation: tm-slide-in-right 280ms var(--ease-out-expo) both;
+  animation: tm-slide-in-right 280ms var(--ease-out-expo) backwards;
 }
 
 .tm-slide-back {
-  animation: tm-slide-in-left 280ms var(--ease-out-expo) both;
+  animation: tm-slide-in-left 280ms var(--ease-out-expo) backwards;
 }
 
 .tm-backdrop-enter {
@@ -428,6 +307,126 @@ body {
 
 .tm-sheet-exit {
   animation: tm-sheet-down 180ms ease-in both;
+}
+
+@keyframes tm-drawer-in-right {
+  from {
+    opacity: 0.6;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tm-drawer-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0.6;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tm-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tm-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes tm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tm-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
+
+@keyframes tm-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes tm-dialog-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+}
+
+.tm-drawer-right-enter {
+  animation: tm-drawer-in-right 300ms var(--ease-out-expo) both;
+}
+
+.tm-drawer-right-exit {
+  animation: tm-drawer-out-right 200ms ease-in both;
+}
+
+.tm-popover-enter {
+  animation: tm-popover-in 200ms var(--ease-out-expo) both;
+}
+
+.tm-popover-exit {
+  animation: tm-popover-out 140ms ease-in both;
+}
+
+.tm-toast-enter {
+  animation: tm-toast-in 280ms var(--ease-spring) both;
+}
+
+.tm-toast-exit {
+  animation: tm-toast-out 180ms ease-in both;
+}
+
+.tm-dialog-enter {
+  animation: tm-dialog-in 260ms var(--ease-out-expo) both;
+}
+
+.tm-dialog-exit {
+  animation: tm-dialog-out 170ms ease-in both;
 }
 
 .tm-pop {
@@ -447,16 +446,6 @@ body {
 .tm-stagger > *:nth-child(7) { animation-delay: 240ms; }
 .tm-stagger > *:nth-child(8) { animation-delay: 280ms; }
 
-/* Smooth AntD Drawer & Modal easing harmony */
-.ant-drawer .ant-drawer-content-wrapper {
-  transition: transform 320ms var(--ease-out-expo) !important;
-}
-
-.ant-drawer .ant-drawer-mask {
-  backdrop-filter: blur(4px);
-  transition: opacity 240ms ease !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tm-page-enter,
   .tm-tab-enter,
@@ -466,9 +455,279 @@ body {
   .tm-backdrop-exit,
   .tm-sheet-enter,
   .tm-sheet-exit,
+  .tm-drawer-right-enter,
+  .tm-drawer-right-exit,
+  .tm-popover-enter,
+  .tm-popover-exit,
+  .tm-toast-enter,
+  .tm-toast-exit,
+  .tm-dialog-enter,
+  .tm-dialog-exit,
   .tm-pop,
   .tm-stagger > * {
     animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   iOS Liquid Glass Material System (Active only on html.tm-ios)
+   Zero-dependency 60fps CSS optics crafted for iOS Safari & Tauri WKWebView.
+   ========================================================================== */
+html.tm-ios {
+  --lg-blur: blur(22px) saturate(185%);
+  --lg-blur-heavy: blur(30px) saturate(195%);
+  --lg-bg: rgba(255, 255, 255, 0.58);
+  --lg-bg-hover: rgba(255, 255, 255, 0.72);
+  --lg-bg-strong: rgba(255, 255, 255, 0.78);
+  --lg-bg-sheet: rgba(255, 255, 255, 0.84);
+  --lg-dark-bg: linear-gradient(180deg, rgba(40, 42, 49, 0.88) 0%, rgba(18, 19, 23, 0.92) 100%);
+  --lg-border: rgba(255, 255, 255, 0.68);
+  --lg-outer-hairline: rgba(20, 21, 24, 0.08);
+  --lg-rim-top: inset 0 1px 0.5px rgba(255, 255, 255, 0.92);
+  --lg-rim-bottom: inset 0 -0.5px 0 rgba(255, 255, 255, 0.45);
+  --lg-rim-dark: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+  --lg-shadow-sm: 0 4px 16px -4px rgba(20, 21, 24, 0.1), 0 0 0 0.5px var(--lg-outer-hairline);
+  --lg-shadow-md: 0 10px 28px -8px rgba(20, 21, 24, 0.14), 0 0 0 0.5px var(--lg-outer-hairline);
+  --lg-shadow-lg: 0 20px 44px -12px rgba(20, 21, 24, 0.2), 0 0 0 0.5px rgba(20, 21, 24, 0.09);
+  --lg-spring: cubic-bezier(0.32, 1.38, 0.58, 1);
+}
+
+/* Smooth tactile glass press feel across interactive controls on iOS */
+html.tm-ios .d-btn-black,
+html.tm-ios .d-btn-white,
+html.tm-ios .d-icon-btn,
+html.tm-ios .d-glass-btn,
+html.tm-ios .d-pill-inactive,
+html.tm-ios .d-pill-active,
+html.tm-ios .tm-dock-item {
+  transition:
+    transform 240ms var(--lg-spring),
+    background 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+/* Prevent iOS Safari / WKWebView unwanted auto-zoom on inputs < 16px */
+html.tm-ios input,
+html.tm-ios textarea,
+html.tm-ios select {
+  font-size: 16px;
+}
+
+/* Liquid Glass Capsule Buttons */
+html.tm-ios .d-btn-black {
+  background: var(--lg-dark-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    var(--lg-rim-dark),
+    0 10px 26px -8px rgba(20, 21, 24, 0.42),
+    0 0 0 0.5px rgba(20, 21, 24, 0.32);
+}
+
+html.tm-ios .d-btn-black:active:not(:disabled) {
+  transform: scale(0.955);
+  box-shadow:
+    var(--lg-rim-dark),
+    0 4px 12px -4px rgba(20, 21, 24, 0.34),
+    0 0 0 0.5px rgba(20, 21, 24, 0.32);
+}
+
+html.tm-ios .d-btn-white,
+html.tm-ios .d-icon-btn {
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: var(--lg-border);
+  box-shadow:
+    var(--lg-rim-top),
+    var(--lg-rim-bottom),
+    var(--lg-shadow-sm);
+}
+
+html.tm-ios .d-btn-white:active:not(:disabled),
+html.tm-ios .d-icon-btn:active:not(:disabled) {
+  transform: scale(0.945);
+  background: var(--lg-bg-strong);
+}
+
+html.tm-ios .d-glass-btn {
+  background: rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  backdrop-filter: blur(22px) saturate(200%);
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.65),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.2),
+    0 6px 20px -6px rgba(20, 21, 24, 0.24);
+}
+
+html.tm-ios .d-glass-btn:active:not(:disabled) {
+  transform: scale(0.94);
+  background: rgba(255, 255, 255, 0.34);
+}
+
+/* Liquid Glass Filter Pills */
+html.tm-ios .d-pill-inactive {
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: var(--lg-border);
+  box-shadow:
+    var(--lg-rim-top),
+    var(--lg-rim-bottom),
+    var(--lg-shadow-sm);
+}
+
+html.tm-ios .d-pill-inactive:active {
+  transform: scale(0.95);
+  background: var(--lg-bg-strong);
+}
+
+html.tm-ios .d-pill-active {
+  background: var(--lg-dark-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    var(--lg-rim-dark),
+    0 8px 20px -6px rgba(20, 21, 24, 0.38);
+}
+
+html.tm-ios .d-pill-active:active {
+  transform: scale(0.95);
+}
+
+/* Liquid Glass Search & Text Inputs */
+html.tm-ios .tm-glass-input {
+  background: var(--lg-bg-strong) !important;
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border) !important;
+  box-shadow:
+    var(--lg-rim-top),
+    var(--lg-rim-bottom),
+    var(--lg-shadow-sm) !important;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html.tm-ios .tm-glass-input:focus,
+html.tm-ios .tm-glass-input:focus-within {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(14, 165, 233, 0.48) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+    0 0 0 3.5px rgba(14, 165, 233, 0.16),
+    0 8px 24px -8px rgba(20, 21, 24, 0.14) !important;
+}
+
+/* Liquid Glass Segmented Control (AuthView & tabs) */
+html.tm-ios .tm-segmented {
+  background: rgba(235, 238, 245, 0.72) !important;
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow:
+    inset 0 1px 2px rgba(20, 21, 24, 0.06),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.8),
+    0 0 0 0.5px rgba(20, 21, 24, 0.05);
+}
+
+html.tm-ios .tm-segmented-thumb {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.82) 100%) !important;
+  box-shadow:
+    var(--lg-rim-top),
+    0 4px 14px -3px rgba(20, 21, 24, 0.16),
+    0 0 0 0.5px rgba(20, 21, 24, 0.06) !important;
+}
+
+/* iOS 26 Floating Liquid Glass Capsule Dock */
+html.tm-ios .tm-floating-dock {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(248, 250, 252, 0.64) 100%);
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.4),
+    0 18px 42px -12px rgba(20, 21, 24, 0.24),
+    0 0 0 0.5px rgba(20, 21, 24, 0.08);
+}
+
+html.tm-ios .tm-floating-dock .tm-dock-item {
+  color: rgba(20, 21, 24, 0.58);
+}
+
+html.tm-ios .tm-floating-dock .tm-dock-item:active {
+  transform: scale(0.93);
+}
+
+html.tm-ios .tm-floating-dock .tm-dock-item.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #141518;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 1),
+    0 4px 14px -3px rgba(20, 21, 24, 0.14),
+    0 0 0 0.5px rgba(20, 21, 24, 0.05);
+}
+
+html.tm-ios .tm-floating-dock .tm-dock-fab {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.96) 0%, rgba(14, 165, 233, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.65),
+    0 6px 16px -3px rgba(14, 165, 233, 0.5);
+}
+
+/* Liquid Glass AI Bar */
+html.tm-ios .tm-ai-inner {
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.92);
+}
+
+/* Liquid Glass Sheets & Drawers */
+html.tm-ios .tm-sheet-surface {
+  background: var(--lg-bg-sheet) !important;
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.95),
+    0 24px 60px -16px rgba(20, 21, 24, 0.28),
+    0 0 0 0.5px rgba(20, 21, 24, 0.08) !important;
+}
+
+/* Soft iOS sheet grabber handle */
+.tm-sheet-grabber {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  html.tm-ios .tm-sheet-grabber {
+    display: block;
+    width: 36px;
+    height: 4.5px;
+    border-radius: 9999px;
+    background: rgba(20, 21, 24, 0.16);
+    margin: 8px auto 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.tm-ios .d-btn-black,
+  html.tm-ios .d-btn-white,
+  html.tm-ios .d-icon-btn,
+  html.tm-ios .d-glass-btn,
+  html.tm-ios .d-pill-inactive,
+  html.tm-ios .d-pill-active,
+  html.tm-ios .tm-dock-item {
     transition: none !important;
   }
 }
