@@ -3,7 +3,7 @@ import type { Dayjs } from 'dayjs'
 import { CURRENCIES, DESTINATION_PRESETS } from '@travelme/shared'
 import { DatePicker, Select } from 'antd'
 import dayjs from 'dayjs'
-import { Calendar, Coins, Compass, Globe2, Loader2, MapPin } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { SheetModal } from '../ui/SheetModal'
@@ -132,161 +132,141 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
 
   return (
     <SheetModal
-      title="规划"
-      mutedTitle="新行程"
+      title="新建行程"
       onClose={onClose}
-      maxWidth={470}
+      maxWidth={480}
       footer={(
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={handleSubmit}
-          className="h-12.5 w-full d-btn-black text-[15px]"
-        >
-          {submitting ? '正在创建...' : '创建行程'}
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" onClick={onClose} className="h-9.5 d-btn-white px-4 text-xs">
+            取消
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleSubmit}
+            className="h-9.5 d-btn-black px-5 text-xs font-semibold"
+          >
+            {submitting ? '正在创建...' : '创建行程'}
+          </button>
+        </div>
       )}
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {error && (
-          <div className="rounded-2xl bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#DC2626] font-medium">
+          <div className="border border-[#FECACA] rounded-lg bg-[#FEF2F2] px-3.5 py-2 text-xs text-[#DC2626] font-medium">
             {error}
           </div>
         )}
 
-        {/* Stacked Pure-White Row Cards */}
-        <div className="flex items-center gap-3.5 d-row">
-          <span className="h-9.5 w-9.5 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <MapPin className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-subtle font-medium">目的地</span>
-              {inferring && (
-                <span className="inline-flex items-center gap-1 text-[10px] text-muted">
-                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                  自动识别国家与币种
-                </span>
-              )}
-            </div>
-            <input
-              type="text"
-              autoFocus
-              value={destination}
-              onChange={e => handleDestinationChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  handleSubmit()
-                }
-              }}
-              placeholder="例如：京都 · 大阪 / 大理"
-              className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3.5 d-row">
-          <span className="h-9.5 w-9.5 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <Compass className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">行程名称</div>
-            <input
-              type="text"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder={destination.trim() ? `${destination.trim()} ${tripDays}日游` : '留空将自动命名'}
-              className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
-            />
-          </div>
-        </div>
-
-        <div className="sheet-inline-control flex items-center gap-3.5 d-row">
-          <span className="h-9.5 w-9.5 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <Calendar className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-subtle font-medium">出行日期</span>
-              <span className="text-[11px] text-muted font-semibold tabular-nums">
-                {tripDays}
-                {' 天'}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="text-xs text-ink font-medium">目的地</label>
+            {inferring && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                识别币种与范围...
               </span>
-            </div>
-            <DatePicker.RangePicker
-              value={dates}
-              allowClear={false}
-              onChange={(vals) => {
-                if (vals && vals[0] && vals[1])
-                  setDates([vals[0], vals[1]])
-              }}
-              className="mt-0.5 w-full"
-            />
+            )}
           </div>
+          <input
+            type="text"
+            autoFocus
+            value={destination}
+            onChange={e => handleDestinationChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                handleSubmit()
+              }
+            }}
+            placeholder="例如：京都 · 大阪 / 大理"
+            className="h-10 w-full border border-border rounded-lg border-solid bg-surface px-3 text-sm text-ink outline-none transition focus:border-ink placeholder:text-subtle"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs text-ink font-medium">行程名称</label>
+          <input
+            type="text"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder={destination.trim() ? `${destination.trim()} ${tripDays}日游` : '留空将根据目的地自动命名'}
+            className="h-10 w-full border border-border rounded-lg border-solid bg-surface px-3 text-sm text-ink outline-none transition focus:border-ink placeholder:text-subtle"
+          />
+        </div>
+
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="text-xs text-ink font-medium">出行日期</label>
+            <span className="text-xs text-muted font-medium tabular-nums">
+              共
+              {' '}
+              {tripDays}
+              {' 天'}
+            </span>
+          </div>
+          <DatePicker.RangePicker
+            value={dates}
+            allowClear={false}
+            onChange={(vals) => {
+              if (vals && vals[0] && vals[1])
+                setDates([vals[0], vals[1]])
+            }}
+            className="h-10 w-full"
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="sheet-inline-control flex items-center gap-3 d-row">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Coins className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">记账币种</div>
-              <Select
-                value={baseCurrency}
-                onChange={setBaseCurrency}
-                showSearch
-                optionFilterProp="label"
-                className="w-full"
-                options={CURRENCIES.map(c => ({
-                  value: c.code,
-                  label: `${c.code} ${c.name}`,
-                }))}
-              />
-            </div>
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">记账币种</label>
+            <Select
+              value={baseCurrency}
+              onChange={setBaseCurrency}
+              showSearch
+              optionFilterProp="label"
+              className="h-10 w-full"
+              options={CURRENCIES.map(c => ({
+                value: c.code,
+                label: `${c.code} ${c.name}`,
+              }))}
+            />
           </div>
 
-          <div className="flex items-center gap-3 d-row">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Globe2 className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">旅行范围</div>
-              <div className="mt-1 flex items-center gap-1.5">
-                {(['domestic', 'international'] as const).map(s => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      setScope(s)
-                      if (s === 'domestic') {
-                        setCountryCode('CN')
-                        setBaseCurrency('CNY')
-                        setTimezone('Asia/Shanghai')
-                      }
-                      else if (countryCode === 'CN') {
-                        setCountryCode('')
-                      }
-                    }}
-                    className={`cursor-pointer border-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                      scope === s
-                        ? 'bg-[#111111] text-white'
-                        : 'bg-canvas text-muted hover:text-ink'
-                    }`}
-                  >
-                    {s === 'domestic' ? '国内' : '出境'}
-                  </button>
-                ))}
-              </div>
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">旅行范围</label>
+            <div className="grid grid-cols-2 h-10 border border-border rounded-lg bg-canvas p-0.5">
+              {(['domestic', 'international'] as const).map(s => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => {
+                    setScope(s)
+                    if (s === 'domestic') {
+                      setCountryCode('CN')
+                      setBaseCurrency('CNY')
+                      setTimezone('Asia/Shanghai')
+                    }
+                    else if (countryCode === 'CN') {
+                      setCountryCode('')
+                    }
+                  }}
+                  className={`cursor-pointer border-0 rounded-md text-xs font-medium transition ${
+                    scope === s
+                      ? 'bg-surface text-ink font-semibold shadow-xs'
+                      : 'bg-transparent text-muted hover:text-ink'
+                  }`}
+                >
+                  {s === 'domestic' ? '国内' : '出境'}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Borderless Floating Destination Chips */}
-        <div className="pt-1">
+        {/* Clean Quick Destinations */}
+        <div className="border-t border-border pt-3.5">
           <div className="mb-2 text-xs text-muted font-medium">快捷目的地</div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {DESTINATION_PRESETS.map((p) => {
               const active = selectedPreset === p.name
               return (
@@ -294,7 +274,7 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
                   key={p.name}
                   type="button"
                   onClick={() => applyPreset(p)}
-                  className={`px-3.5 py-1.5 text-xs font-semibold ${active ? 'd-pill-active' : 'd-pill-inactive'}`}
+                  className={`px-2.5 py-1 text-xs font-medium ${active ? 'd-pill-active' : 'd-pill-inactive'}`}
                 >
                   {p.name}
                 </button>

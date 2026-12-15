@@ -10,6 +10,7 @@ export function App() {
   const [user, setUser] = useState<UserPublic | null>(null)
   const [checking, setChecking] = useState(true)
   const [activeTripId, setActiveTripId] = useState<string | null>(null)
+  const [navDir, setNavDir] = useState<'initial' | 'forward' | 'back'>('initial')
   const [pendingJoinCode, setPendingJoinCode] = useState<string>('')
   const [authError, setAuthError] = useState<string>('')
 
@@ -48,6 +49,17 @@ export function App() {
     setToken(null)
     setUser(null)
     setActiveTripId(null)
+    setNavDir('initial')
+  }
+
+  function handleSelectTrip(tripId: string) {
+    setNavDir('forward')
+    setActiveTripId(tripId)
+  }
+
+  function handleBackToTrips() {
+    setNavDir('back')
+    setActiveTripId(null)
   }
 
   if (checking) {
@@ -61,25 +73,35 @@ export function App() {
     )
   }
 
-  if (!user)
-    return <AuthView onSuccess={setUser} initialError={authError} />
+  if (!user) {
+    return (
+      <div key="auth" className="tm-page-enter">
+        <AuthView onSuccess={setUser} initialError={authError} />
+      </div>
+    )
+  }
 
   if (activeTripId) {
     return (
-      <TripWorkspace
-        tripId={activeTripId}
-        user={user}
-        onBack={() => setActiveTripId(null)}
-      />
+      <div key={`trip-${activeTripId}`} className="tm-slide-forward">
+        <TripWorkspace
+          tripId={activeTripId}
+          user={user}
+          onBack={handleBackToTrips}
+        />
+      </div>
     )
   }
 
   return (
-    <TripListView
-      user={user}
-      onSelectTrip={setActiveTripId}
-      onLogout={handleLogout}
-      initialJoinCode={pendingJoinCode}
-    />
+    <div key="trips-home" className={navDir === 'back' ? 'tm-slide-back' : 'tm-page-enter'}>
+      <TripListView
+        user={user}
+        onUpdateUser={setUser}
+        onSelectTrip={handleSelectTrip}
+        onLogout={handleLogout}
+        initialJoinCode={pendingJoinCode}
+      />
+    </div>
   )
 }

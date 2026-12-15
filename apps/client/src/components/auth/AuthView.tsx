@@ -1,9 +1,9 @@
 import type { UserPublic } from '@travelme/shared'
 import { Alert, Form, Input } from 'antd'
-import { ArrowRight, Compass, Lock, Mail, User } from 'lucide-react'
+import { ArrowRight, Compass, Lock, Mail, Sparkles, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, getOAuthStartUrl, isTauriRuntime, setToken } from '../../lib/api'
-import { AUTH_HERO_PHOTO, FAN_PREVIEW_PHOTOS } from '../../lib/constants'
+import { AUTH_HERO_PHOTO } from '../../lib/constants'
 import { AppleIcon, GithubIcon, GoogleIcon } from '../ui/BrandIcons'
 
 interface AuthViewProps {
@@ -99,9 +99,9 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
   const hasOAuth = providers.apple || providers.google || providers.github
 
   return (
-    <div className="min-h-100dvh flex flex-col bg-canvas lg:flex-row lg:p-4">
-      {/* Left Scenic Hero Poster (Shot 4 + Shot 6 aesthetic) */}
-      <div className="relative h-64 w-full shrink-0 overflow-hidden bg-obsidian lg:h-auto lg:min-h-[calc(100dvh-2rem)] lg:w-[52%] lg:rounded-[28px]">
+    <div className="min-h-100dvh flex flex-col bg-surface lg:flex-row lg:bg-canvas lg:p-4">
+      {/* Left / Top Editorial Hero Panel */}
+      <div className="relative h-64 w-full shrink-0 overflow-hidden bg-[#1C2A35] lg:h-auto lg:min-h-[calc(100dvh-32px)] lg:w-[48%] lg:rounded-[32px] lg:shadow-[0_24px_60px_-20px_rgba(20,21,24,0.28)]">
         <img
           src={AUTH_HERO_PHOTO}
           alt="TravelMe"
@@ -110,91 +110,90 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
         <div
           className="absolute inset-0"
           style={{
-            background: 'linear-gradient(180deg, rgba(17,17,17,0.28) 0%, rgba(17,17,17,0.12) 45%, rgba(17,17,17,0.78) 100%)',
+            background: 'linear-gradient(180deg, rgba(20,21,24,0.26) 0%, rgba(20,21,24,0.08) 42%, rgba(20,21,24,0.72) 100%)',
           }}
         />
 
-        {/* Brand Mark */}
-        <div className="safe-top-header absolute left-6 right-6 top-0 flex items-center justify-between text-white lg:left-9 lg:right-9 lg:top-4">
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-9 flex items-center justify-center rounded-full bg-white text-ink">
-              <Compass className="h-4.5 w-4.5" />
+        {/* Top Brand Bar */}
+        <div className="safe-top-header absolute left-5 right-5 top-0 flex items-center justify-between text-white lg:left-9 lg:right-9 lg:top-6">
+          <div className="flex items-center gap-2.5 border border-white/25 rounded-full bg-white/18 px-3.5 py-1.5 backdrop-blur-md">
+            <div className="h-6 w-6 flex items-center justify-center rounded-full bg-white text-ink">
+              <Compass className="h-3.5 w-3.5" />
             </div>
-            <span className="text-lg font-bold tracking-tight">
-              Travel
-              <span className="font-serif-italic font-normal">me</span>
-            </span>
+            <span className="text-sm font-bold tracking-tight">TravelMe</span>
           </div>
-          <span className="hidden rounded-full bg-white/18 px-3.5 py-1.5 text-xs font-medium backdrop-blur-md lg:inline-flex">
-            多人协作 · 实时路书
+          <span className="hidden items-center gap-1.5 border border-white/20 rounded-full bg-white/16 px-3.5 py-1.5 text-xs text-white/90 font-medium backdrop-blur-md lg:inline-flex">
+            <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+            <span>多人协作路书 · AI 行程规划</span>
           </span>
         </div>
 
-        {/* Center-Bottom Fanned 3-Photo Stack & Copy (Desktop) */}
-        <div className="absolute bottom-8 left-6 right-6 text-white lg:bottom-10 lg:left-9 lg:right-9">
-          <div className="hidden lg:block">
-            {/* Fanned 3-Photo Stack inspired by Shots 3 & 6 */}
-            <div className="mb-8 flex items-center">
-              <div className="h-24 w-20 overflow-hidden rounded-2xl shadow-lg ring-2 ring-white/80 -rotate-8">
-                <img src={FAN_PREVIEW_PHOTOS[0]} alt="" className="h-full w-full object-cover" />
-              </div>
-              <div className="z-10 h-28 w-24 overflow-hidden rounded-2xl shadow-xl ring-2 ring-white -mx-4 -translate-y-2">
-                <img src={FAN_PREVIEW_PHOTOS[1]} alt="" className="h-full w-full object-cover" />
-              </div>
-              <div className="h-24 w-20 rotate-8 overflow-hidden rounded-2xl shadow-lg ring-2 ring-white/80">
-                <img src={FAN_PREVIEW_PHOTOS[2]} alt="" className="h-full w-full object-cover" />
-              </div>
-            </div>
-
-            <h1 className="m-0 text-4xl font-bold leading-[1.15] tracking-tight xl:text-[44px]">
-              探索世界，
-              <br />
-              以你们的方式出发
-            </h1>
-            <p className="mb-0 mt-3 max-w-420px text-sm text-white/80 leading-relaxed">
-              和朋友一起规划每日路线、AA 多币种记账、核对行前清单，让每一次结伴旅行都轻松自在。
-            </p>
+        {/* Desktop Editorial Caption */}
+        <div className="absolute bottom-10 left-9 right-9 hidden text-white lg:block">
+          <p className="mb-3 text-xs text-white/75 font-medium tracking-[0.18em] uppercase">
+            Discover Your Next Adventure
+          </p>
+          <h1 className="m-0 text-[40px] font-bold leading-[1.18] tracking-[-0.03em]">
+            把每一次同行，
+            <br />
+            写成从容优雅的路书
+          </h1>
+          <p className="mb-0 mt-4 max-w-420px text-sm text-white/82 leading-relaxed">
+            每日时间轴与地图联动、多币种 AA 自动结算、行前清单协同核对，让结伴出发少一些混乱，多一份风景。
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {['实时多人协同', '智能路线与地图', '多币种 AA 账本'].map(tag => (
+              <span
+                key={tag}
+                className="border border-white/22 rounded-full bg-white/16 px-3.5 py-1.5 text-xs text-white/90 font-medium backdrop-blur-md"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
+        </div>
 
-          <div className="pb-4 lg:hidden">
-            <h1 className="m-0 text-2xl font-bold leading-snug tracking-tight">
-              探索世界，以你的方式
-            </h1>
-          </div>
+        {/* Mobile Arched Curve Overlay (Tripzo-inspired) */}
+        <div className="pointer-events-none absolute left-0 right-0 -bottom-px lg:hidden">
+          <svg viewBox="0 0 390 36" fill="none" className="block h-9 w-full" preserveAspectRatio="none">
+            <path d="M0 36C95 2 295 2 390 36H0Z" fill="#FFFFFF" />
+          </svg>
         </div>
       </div>
 
-      {/* Right Clean White / Monochrome Sheet */}
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center rounded-t-[28px] bg-surface px-6 py-9 -mt-7 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-14 sm:px-10">
-        <div className="max-w-390px w-full">
-          {/* Two-tone Editorial Heading (Shot 3 signature) */}
-          <div className="mb-7">
-            <h2 className="m-0 text-3xl font-bold leading-tight tracking-tight">
-              <span className="text-ink">{mode === 'login' ? '欢迎回来，' : '开启你的'}</span>
-              <span className="text-subtle font-medium">{mode === 'login' ? '旅人' : '下一段旅程'}</span>
+      {/* Right / Bottom Form Area */}
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center bg-surface px-6 pb-10 pt-2 lg:bg-transparent lg:px-14 lg:py-10 sm:px-10">
+        <div className="max-w-400px w-full lg:border lg:border-black/[0.04] lg:rounded-[32px] lg:bg-surface lg:p-10 lg:shadow-[0_14px_40px_-16px_rgba(20,21,24,0.08)]">
+          <div className="mb-6 text-center lg:text-left">
+            <h2 className="m-0 text-[28px] text-ink font-bold leading-tight tracking-[-0.025em] lg:text-[30px]">
+              {mode === 'login' ? '开启下一场旅程' : '加入 TravelMe'}
             </h2>
-            <p className="mb-0 mt-2 text-sm text-muted">
+            <p className="mb-0 mt-2 text-sm text-muted leading-relaxed">
               {mode === 'login'
-                ? '登录账号继续管理行程、账单与同行伙伴。'
-                : '只需几秒钟，创建属于你和朋友的共享路书。'}
+                ? '使用邮箱继续管理你的行程、账本与同行伙伴。'
+                : '创建账号，与朋友一起规划清晰愉快的路线。'}
             </p>
           </div>
 
-          {/* Pill Mode Toggle */}
-          <div className="grid grid-cols-2 mb-6 rounded-full bg-soft p-1">
+          {/* Sliding Pill Segmented Switch */}
+          <div className="relative grid grid-cols-2 mb-6 rounded-full bg-soft p-1">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-surface shadow-[0_2px_10px_-3px_rgba(20,21,24,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                mode === 'register' ? 'translate-x-full' : 'translate-x-0'
+              }`}
+            />
             <button
               type="button"
               onClick={() => {
                 setMode('login')
                 setError('')
               }}
-              className={`cursor-pointer border-0 rounded-full py-2.5 text-sm font-semibold transition-all ${
-                mode === 'login'
-                  ? 'bg-obsidian text-white shadow-sm'
-                  : 'bg-transparent text-muted hover:text-ink'
+              className={`relative z-10 cursor-pointer border-0 rounded-full bg-transparent py-2 text-sm font-semibold transition-colors duration-200 ${
+                mode === 'login' ? 'text-ink' : 'text-muted hover:text-ink'
               }`}
             >
-              登录
+              邮箱登录
             </button>
             <button
               type="button"
@@ -202,13 +201,11 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
                 setMode('register')
                 setError('')
               }}
-              className={`cursor-pointer border-0 rounded-full py-2.5 text-sm font-semibold transition-all ${
-                mode === 'register'
-                  ? 'bg-obsidian text-white shadow-sm'
-                  : 'bg-transparent text-muted hover:text-ink'
+              className={`relative z-10 cursor-pointer border-0 rounded-full bg-transparent py-2 text-sm font-semibold transition-colors duration-200 ${
+                mode === 'register' ? 'text-ink' : 'text-muted hover:text-ink'
               }`}
             >
-              注册账号
+              注册新账号
             </button>
           </div>
 
@@ -231,7 +228,7 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               >
                 <Input
                   prefix={<User className="mr-1 h-4 w-4 text-subtle" />}
-                  placeholder="怎么称呼你？例如：林森"
+                  placeholder="怎么称呼你？例如：林深"
                 />
               </Form.Item>
             )}
@@ -267,9 +264,9 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 h-12.5 w-full d-btn-black text-[15px]"
+              className="mt-2 h-12 w-full d-btn-black text-sm font-semibold"
             >
-              <span>{loading ? '正在处理...' : mode === 'login' ? '立即出发' : '注册并开启旅程'}</span>
+              <span>{loading ? '正在处理...' : mode === 'login' ? '立即启程' : '创建账号'}</span>
               {!loading && <ArrowRight className="h-4 w-4" />}
             </button>
           </Form>
@@ -278,11 +275,11 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
             <div className="mt-7">
               <div className="mb-4 flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
-                <span className="text-xs text-subtle">快捷登录</span>
+                <span className="text-xs text-subtle">或使用第三方账号</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex gap-2.5">
                 {providers.apple && (
                   <button
                     type="button"

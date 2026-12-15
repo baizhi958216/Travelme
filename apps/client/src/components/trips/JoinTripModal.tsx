@@ -1,4 +1,3 @@
-import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../lib/api'
 import { SheetModal } from '../ui/SheetModal'
@@ -17,7 +16,7 @@ export function JoinTripModal({ initialCode = '', onClose, onJoined }: JoinTripM
   async function handleSubmit() {
     const clean = code.trim().toUpperCase()
     if (!clean) {
-      setError('请输入 8 位行程邀请码')
+      setError('请输入行程邀请码')
       return
     }
     setError('')
@@ -36,47 +35,47 @@ export function JoinTripModal({ initialCode = '', onClose, onJoined }: JoinTripM
 
   return (
     <SheetModal
-      title="加入"
-      mutedTitle="同行行程"
-      subtitle="输入朋友分享的 8 位邀请码，加入后实时同步日程与账本"
+      title="加入同行行程"
+      subtitle="输入朋友分享的邀请码，加入后即可共同编辑路书与分摊账单"
       onClose={onClose}
       maxWidth={400}
       footer={(
-        <button
-          type="button"
-          disabled={submitting || !code.trim()}
-          onClick={handleSubmit}
-          className="h-12.5 w-full d-btn-black text-[15px]"
-        >
-          {submitting ? '正在加入...' : '立即加入'}
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" onClick={onClose} className="h-9.5 d-btn-white px-4 text-xs">
+            取消
+          </button>
+          <button
+            type="button"
+            disabled={submitting || !code.trim()}
+            onClick={handleSubmit}
+            className="h-9.5 d-btn-black px-5 text-xs font-semibold"
+          >
+            {submitting ? '正在加入...' : '加入行程'}
+          </button>
+        </div>
       )}
     >
       <div className="flex flex-col gap-3">
         {error && (
-          <div className="rounded-2xl bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#DC2626] font-medium">
+          <div className="border border-[#FECACA] rounded-lg bg-[#FEF2F2] px-3.5 py-2 text-xs text-[#DC2626] font-medium">
             {error}
           </div>
         )}
 
-        <div className="flex items-center gap-3.5 d-row py-4">
-          <span className="h-10 w-10 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <KeyRound className="h-4.5 w-4.5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">8 位行程邀请码</div>
-            <input
-              type="text"
-              value={code}
-              onChange={e => setCode(e.target.value.toUpperCase())}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter')
-                  handleSubmit()
-              }}
-              placeholder="例如：9A8982D9"
-              className="mt-0.5 w-full border-0 bg-transparent p-0 text-lg text-ink font-bold tracking-[0.2em] font-mono uppercase outline-none placeholder:text-subtle/60 placeholder:font-normal placeholder:tracking-normal"
-            />
-          </div>
+        <div>
+          <label className="mb-1.5 block text-xs text-ink font-medium">行程邀请码</label>
+          <input
+            type="text"
+            autoFocus
+            value={code}
+            onChange={e => setCode(e.target.value.toUpperCase())}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter')
+                handleSubmit()
+            }}
+            placeholder="例如：9A8982D9"
+            className="h-11 w-full border border-border rounded-lg border-solid bg-surface px-3.5 text-base text-ink font-bold tracking-[0.2em] font-mono uppercase outline-none transition focus:border-ink placeholder:text-subtle/70 placeholder:font-normal placeholder:tracking-normal"
+          />
         </div>
       </div>
     </SheetModal>
