@@ -25,7 +25,8 @@ CI/CD 使用 GitHub Actions（`.github/workflows/ci.yml` 校验 PR，`.github/wo
 
 | 表名 | 关键字段与用途 |
 | --- | --- |
-| `users` | `id`, `email`(unique), `name`, `password_hash`, `avatar_color`, `created_at` |
+| `users` | `id`, `email`(unique), `name`, `password_hash`, `avatar_color`, `avatar_url`, `created_at` |
+| `media` | `id`, `owner_id` → `users.id`, `mime_type`, `data`(BYTEA), `size`, `created_at`（存储裁剪上传的头像与行程封面图） |
 | `oauth_accounts` | 联合主键 `(provider, provider_user_id)` → `user_id`（支持 GitHub / Google / Apple） |
 | `trips` | `id`, `title`, `destination`, `country_code`, `scope`, `start_date`, `end_date`, `base_currency`, `timezone`, `cover_theme`, `cover_url`, `invite_code`(unique), `notes`, `created_by` |
 | `trip_members` | 联合主键 `(trip_id, user_id)`，`role` (`owner` / `editor` / `viewer`) |
@@ -40,9 +41,10 @@ CI/CD 使用 GitHub Actions（`.github/workflows/ci.yml` 校验 PR，`.github/wo
 | 路径前缀 | 源码文件 | 认证要求 | 说明 |
 | --- | --- | --- | --- |
 | `GET /api/health` | `src/index.ts` | 公开 | 健康检查 |
-| `/api/auth/*` | `src/routes/auth.ts` | 部分公开 | 注册、登录、`/me`、OAuth providers 与回调 |
+| `/api/auth/*` | `src/routes/auth.ts` | 部分公开 | 注册、登录、`GET/PATCH /me`（资料查询与修改）、OAuth providers 与回调 |
 | `/api/ai/status` | `src/routes/ai.ts` (`aiPublicRoutes`) | 公开 | 返回 AI 是否启用及当前模型名 |
 | `/api/map/*` | `src/routes/map.ts` | `requireAuth` | 地点搜索（Nominatim + Photon）、OSRM 路线规划、实时汇率 (`/rates`)、动态目的地元数据 (`/destination-meta`) 与动态风景封面图 (`/destination-photo`) |
+| `/api/media/*` | `src/routes/media.ts` | `POST` 需鉴权 / `GET` 公开 | 上传裁剪后图片（base64 JPG/PNG/WebP，≤2MB，落库 `media` 表）并返回不可变缓存地址 `/api/media/:id` |
 | `/api/trips/*` | `src/routes/trips.ts` | `requireAuth` | 行程 CRUD（列表含真实 `memberPreviews` 预览）、通过邀请码加入、成员管理 |
 | `/api/trips/:id/items/*` | `src/routes/items.ts` | `requireAuth` + 角色 | 日程项 CRUD、`/reorder` 批量重排 |
 | `/api/trips/:id/expenses/*` | `src/routes/expenses.ts` | `requireAuth` + 角色 | 费用 CRUD（含汇率换算与 AA 分摊） |
