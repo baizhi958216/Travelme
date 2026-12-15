@@ -510,8 +510,8 @@ export function ItineraryTab({
         </button>
       </div>
 
-      {/* Day Directory Cards */}
-      <div className="flex flex-col gap-2.5">
+      {/* Day Directory List (elevated editorial cards, Planner. inspired) */}
+      <div className="tm-stagger flex flex-col gap-2.5">
         {Array.from({ length: dayCount }, (_, dayIdx) => {
           const dateStr = getDateForDayIndex(trip.startDate, dayIdx)
           const weekday = WEEKDAYS[dayjs(dateStr).day()]
@@ -528,26 +528,31 @@ export function ItineraryTab({
                 onChangeView(dayIdx)
                 setFocusedItemId(null)
               }}
-              className="group w-full flex cursor-pointer items-center gap-3.5 border-0 d-card p-4 text-left transition active:scale-99 hover:shadow-[0_6px_22px_rgba(17,17,17,0.07)]"
+              className="group w-full flex cursor-pointer items-center gap-3.5 border border-black/[0.04] rounded-[22px] bg-surface px-4 py-3.5 text-left shadow-[0_6px_22px_-12px_rgba(20,21,24,0.08)] transition-all duration-200 hover:shadow-[0_12px_28px_-12px_rgba(20,21,24,0.13)] hover:-translate-y-0.5"
             >
-              {/* Day Badge */}
-              <div
-                style={{ backgroundColor: dayColor }}
-                className="shadow-xs h-12 w-12 flex shrink-0 flex-col items-center justify-center rounded-2xl text-white"
-              >
-                <span className="text-[10px] font-semibold leading-none opacity-85">DAY</span>
-                <span className="mt-0.5 text-lg font-extrabold leading-none tabular-nums">{dayIdx + 1}</span>
+              {/* Soft Rounded Day Number Badge */}
+              <div className="h-12 w-12 flex shrink-0 flex-col items-center justify-center rounded-2xl bg-soft/85">
+                <div className="flex items-center gap-1">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: dayColor }}
+                  />
+                  <span className="text-[9px] text-subtle font-semibold leading-none tracking-wider">DAY</span>
+                </div>
+                <span className="mt-0.5 text-lg text-ink font-bold leading-none tabular-nums">
+                  {String(dayIdx + 1).padStart(2, '0')}
+                </span>
               </div>
 
               {/* Day Summary */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm text-ink font-bold tabular-nums">
+                    <span className="text-sm text-ink font-semibold tabular-nums">
                       {dateStr.slice(5).replace('-', '月')}
                       日
                     </span>
-                    <span className="text-xs text-muted font-medium">{weekday}</span>
+                    <span className="text-xs text-muted">{weekday}</span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2 text-xs text-muted tabular-nums">
                     {dayCost > 0 && (
@@ -557,7 +562,10 @@ export function ItineraryTab({
                         {formatMoney(dayCost, trip.baseCurrency)}
                       </span>
                     )}
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink font-semibold">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      dayItems.length > 0 ? 'bg-soft text-ink' : 'bg-canvas text-subtle'
+                    }`}
+                    >
                       {dayItems.length > 0 ? `${dayItems.length} 站` : '未安排'}
                     </span>
                   </div>
@@ -565,18 +573,20 @@ export function ItineraryTab({
 
                 {routeSummary.length > 0
                   ? (
-                      <p className="line-clamp-2 mb-0 mt-1.5 text-xs text-muted leading-relaxed">
+                      <p className="line-clamp-2 mb-0 mt-1 text-xs text-muted leading-relaxed">
                         {routeSummary.join(' → ')}
                       </p>
                     )
                   : (
-                      <p className="mb-0 mt-1.5 text-xs text-subtle">
+                      <p className="mb-0 mt-1 text-xs text-subtle">
                         点击进入规划这一天的路线与时间轴
                       </p>
                     )}
               </div>
 
-              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-ink" />
+              <span className="h-7 w-7 flex shrink-0 items-center justify-center rounded-full bg-canvas text-subtle transition group-hover:bg-obsidian group-hover:text-white">
+                <ChevronRight className="h-4 w-4" />
+              </span>
             </button>
           )
         })}
@@ -675,7 +685,7 @@ export function ItineraryTab({
           <button
             type="button"
             onClick={() => onChangeView('overview')}
-            className="shadow-xs inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 rounded-full bg-surface px-3 py-1.5 text-xs text-muted font-semibold transition hover:text-ink"
+            className="h-8 d-btn-white shrink-0 px-2.5 text-xs"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>总览</span>
@@ -693,14 +703,14 @@ export function ItineraryTab({
                   onChangeView(idx)
                   setFocusedItemId(null)
                 }}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`h-8.5 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition ${
                   active
-                    ? 'bg-obsidian text-white shadow-sm'
-                    : 'bg-surface text-ink shadow-xs hover:bg-soft'
+                    ? 'border border-obsidian bg-obsidian text-white font-semibold shadow-sm'
+                    : 'border border-black/[0.06] bg-surface text-ink hover:bg-soft/70'
                 }`}
               >
                 <span
-                  className="h-2 w-2 rounded-full"
+                  className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: active ? '#FFFFFF' : color }}
                 />
                 <span>
@@ -722,7 +732,7 @@ export function ItineraryTab({
           <button
             type="button"
             onClick={() => onAdd(activeDayIdx)}
-            className="shadow-xs inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-0 rounded-full bg-obsidian px-3.5 py-1.5 text-xs text-white font-semibold transition hover:bg-obsidian-hover"
+            className="h-8 d-btn-black shrink-0 px-3 text-xs font-semibold"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>添加站点</span>
@@ -733,18 +743,19 @@ export function ItineraryTab({
       {/* Day Header Summary */}
       <div className="flex items-center justify-between px-1 pt-0.5">
         <div className="flex items-center gap-2">
-          <span
-            style={{ backgroundColor: activeDayColor }}
-            className="h-6 inline-flex items-center justify-center rounded-full px-2.5 text-xs text-white font-bold tabular-nums"
-          >
+          <span className="h-6 inline-flex items-center gap-1.5 border border-border rounded-md bg-surface px-2 text-xs text-ink font-semibold tabular-nums">
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: activeDayColor }}
+            />
             Day
             {' '}
             {activeDayIdx + 1}
           </span>
-          <h2 className="m-0 text-base text-ink font-bold tabular-nums">
+          <h2 className="m-0 text-base text-ink font-semibold tabular-nums">
             {activeDateStr.slice(5).replace('-', '月')}
             日
-            <span className="ml-1.5 text-xs text-muted font-medium">{activeWeekday}</span>
+            <span className="ml-1.5 text-xs text-muted font-normal">{activeWeekday}</span>
           </h2>
         </div>
 
@@ -797,40 +808,38 @@ export function ItineraryTab({
 
                   return (
                     <div key={item.id}>
-                      {/* Ultra-light inline transit connector */}
-                      {hasTransit && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFocusedItemId(item.id)
-                            setDetailItemId(item.id)
-                          }}
-                          className="my-0.5 ml-6 max-w-[calc(100%-24px)] flex cursor-pointer items-center gap-2 border-0 bg-transparent px-2 py-1 text-left text-[11px] text-muted transition hover:text-ink"
-                        >
-                          <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-border" />
-                          <span
-                            className="h-1.5 w-1.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: transitMeta.color }}
-                          />
-                          <span className="shrink-0 text-ink font-semibold">
-                            {transitMeta.emoji}
-                            {' '}
-                            {transitMeta.shortLabel}
-                          </span>
-                          {item.transitDuration && (
-                            <span className="shrink-0 text-ink font-semibold tabular-nums">
-                              {item.transitDuration}
+                      {/* Unified Lucide inline transit connector (no native Emoji clash) */}
+                      {hasTransit && (() => {
+                        const TransitIcon = transitMeta.icon
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFocusedItemId(item.id)
+                              setDetailItemId(item.id)
+                            }}
+                            className="my-0.5 ml-6 max-w-[calc(100%-24px)] flex cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2 py-1 text-left text-[11px] text-muted transition hover:text-ink"
+                          >
+                            <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-border" />
+                            <TransitIcon className="h-3 w-3 shrink-0 text-muted" />
+                            <span className="shrink-0 text-ink font-medium">
+                              {transitMeta.shortLabel}
                             </span>
-                          )}
-                          {item.transitDetail && (
-                            <span className="truncate text-subtle">
-                              ·
-                              {' '}
-                              {item.transitDetail}
-                            </span>
-                          )}
-                        </button>
-                      )}
+                            {item.transitDuration && (
+                              <span className="shrink-0 text-ink font-semibold tabular-nums">
+                                {item.transitDuration}
+                              </span>
+                            )}
+                            {item.transitDetail && (
+                              <span className="truncate text-subtle">
+                                ·
+                                {' '}
+                                {item.transitDetail}
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })()}
 
                       <CompactStopRow
                         item={item}
@@ -867,7 +876,12 @@ export function ItineraryTab({
     <>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Left / Main Column */}
-        <div className="min-w-0 lg:col-span-6 xl:col-span-6">
+        <div
+          key={`itinerary-view-${String(viewMode)}`}
+          className={`min-w-0 lg:col-span-6 xl:col-span-6 ${
+            viewMode === 'overview' ? 'tm-slide-back' : 'tm-slide-forward'
+          }`}
+        >
           {viewMode === 'overview' ? renderOverviewList() : renderSingleDayWorkspace()}
         </div>
 
@@ -887,7 +901,7 @@ export function ItineraryTab({
 
       {/* Mobile Full-Screen Map Sub-Page Overlay */}
       {showMobileMap && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden">
+        <div className="tm-sheet-enter fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden">
           <div className="safe-top-bar flex items-center justify-between gap-2 border-b border-border/70 bg-surface px-4 pb-3">
             <button
               type="button"

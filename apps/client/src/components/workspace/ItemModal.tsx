@@ -1,8 +1,7 @@
 import type { ActivityCategory, ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode } from '@travelme/shared'
 import type { Dayjs } from 'dayjs'
-import { InputNumber, TimePicker } from 'antd'
+import { InputNumber, Select, TimePicker } from 'antd'
 import dayjs from 'dayjs'
-import { CircleCheck, Clock, Compass, FileText, MapPin, Route, Ticket, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { ACTIVITY_META, ACTIVITY_STATUS_META, ACTIVITY_STATUS_OPTIONS, TRANSIT_META } from '../../lib/constants'
 import { SheetModal } from '../ui/SheetModal'
@@ -108,53 +107,65 @@ export function ItemModal({
 
   return (
     <SheetModal
-      title={editingItem ? '编辑' : `Day ${dayIndex + 1}`}
-      mutedTitle={editingItem ? '行程安排' : '添加安排'}
+      title={editingItem ? '编辑行程安排' : `Day ${dayIndex + 1} · 添加安排`}
       onClose={onClose}
       maxWidth={520}
       footer={(
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={handleSubmit}
-          className="h-12.5 w-full d-btn-black text-[15px]"
-        >
-          {submitting ? '正在保存...' : '保存安排'}
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" onClick={onClose} className="h-9.5 d-btn-white px-4 text-xs">
+            取消
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleSubmit}
+            className="h-9.5 d-btn-black px-5 text-xs font-semibold"
+          >
+            {submitting ? '正在保存...' : '保存安排'}
+          </button>
+        </div>
       )}
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {error && (
-          <div className="rounded-2xl bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#DC2626] font-medium">
+          <div className="border border-[#FECACA] rounded-lg bg-[#FEF2F2] px-3.5 py-2 text-xs text-[#DC2626] font-medium">
             {error}
           </div>
         )}
 
-        {/* Borderless Category Pills */}
-        <div className="flex flex-wrap gap-1.5 pb-1">
-          {(Object.entries(ACTIVITY_META) as Array<[ActivityCategory, typeof ACTIVITY_META[ActivityCategory]]>).map(([k, v]) => {
-            const Icon = v.icon
-            const active = category === k
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setCategory(k)}
-                className={`px-3 py-1.5 text-xs font-semibold ${active ? 'd-pill-active' : 'd-pill-inactive'}`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{v.label}</span>
-              </button>
-            )
-          })}
+        {/* Category + Status in one compact row */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">类别</label>
+            <Select
+              value={category}
+              onChange={setCategory}
+              className="h-9.5 w-full"
+              options={(Object.entries(ACTIVITY_META) as Array<[ActivityCategory, typeof ACTIVITY_META[ActivityCategory]]>).map(([k, v]) => ({
+                value: k,
+                label: v.label,
+              }))}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">预订状态</label>
+            <Select
+              value={status}
+              onChange={setStatus}
+              className="h-9.5 w-full"
+              options={ACTIVITY_STATUS_OPTIONS.map(st => ({
+                value: st,
+                label: ACTIVITY_STATUS_META[st].label,
+              }))}
+            />
+          </div>
         </div>
 
-        <div className="flex items-center gap-3.5 d-row">
-          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <MapPin className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">地点位置</div>
+        {/* Location */}
+        <div>
+          <label className="mb-1.5 block text-xs text-ink font-medium">地点位置</label>
+          <div className="border border-border rounded-lg border-solid bg-surface px-3 py-2 focus-within:border-ink">
             <PlaceSearchInput
               value={locationName}
               lat={lat}
@@ -172,176 +183,112 @@ export function ItemModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 d-row">
-          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <Compass className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">安排名称</div>
-            <input
-              type="text"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder={locationName.trim() || '例如：浅草寺 / 航班 CA927'}
-              className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
-            />
+        {/* Title */}
+        <div>
+          <label className="mb-1.5 block text-xs text-ink font-medium">安排名称</label>
+          <input
+            type="text"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder={locationName.trim() || '例如：浅草寺 / 航班 CA927'}
+            className="h-9.5 w-full border border-border rounded-lg border-solid bg-surface px-3 text-sm text-ink outline-none transition focus:border-ink placeholder:text-subtle"
+          />
+        </div>
+
+        {/* Start & End Time */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">开始时间</label>
+            <TimePicker format="HH:mm" value={startTime} onChange={setStartTime} className="h-9.5 w-full" placeholder="选择时间" />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">结束时间</label>
+            <TimePicker format="HH:mm" value={endTime} onChange={setEndTime} className="h-9.5 w-full" placeholder="选填" />
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 d-row">
-          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <CircleCheck className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">预订 / 确认状态</div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {ACTIVITY_STATUS_OPTIONS.map((st) => {
-                const meta = ACTIVITY_STATUS_META[st]
-                const active = status === st
-                return (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setStatus(st)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                      active
-                        ? 'bg-obsidian text-white'
-                        : 'bg-canvas text-muted hover:text-ink'
-                    }`}
-                  >
-                    {st !== 'none' && (
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: active ? '#FFFFFF' : meta.dotColor }}
-                      />
-                    )}
-                    <span>{meta.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2.5 d-row">
-          <div className="flex items-center gap-3">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Route className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">前往交通</div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {TRANSIT_OPTIONS.map((mode) => {
-                  const meta = TRANSIT_META[mode]
-                  const active = transitMode === mode
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setTransitMode(mode)}
-                      className={`inline-flex cursor-pointer items-center gap-1 border-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                        active
-                          ? 'bg-obsidian text-white'
-                          : 'bg-canvas text-muted hover:text-ink'
-                      }`}
-                    >
-                      <span>{meta.emoji}</span>
-                      <span>{mode === 'none' ? '不标注' : meta.shortLabel}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+        {/* Transit Mode (Unified Lucide icons, zero native Emoji) */}
+        <div className="border-t border-border pt-3.5">
+          <label className="mb-2 block text-xs text-ink font-medium">前往交通</label>
+          <div className="flex flex-wrap gap-1.5">
+            {TRANSIT_OPTIONS.map((mode) => {
+              const meta = TRANSIT_META[mode]
+              const Icon = meta.icon
+              const active = transitMode === mode
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setTransitMode(mode)}
+                  className={`px-2.5 py-1 text-xs font-medium ${active ? 'd-pill-active' : 'd-pill-inactive'}`}
+                >
+                  {mode !== 'none' && <Icon className="h-3.5 w-3.5" />}
+                  <span>{mode === 'none' ? '不标注' : meta.shortLabel}</span>
+                </button>
+              )
+            })}
           </div>
 
           {transitMode !== 'none' && (
-            <div className="grid grid-cols-1 gap-2 pl-12 sm:grid-cols-3">
+            <div className="grid grid-cols-1 mt-2.5 gap-2 sm:grid-cols-3">
               <input
                 type="text"
                 value={transitDetail}
                 onChange={e => setTransitDetail(e.target.value)}
                 placeholder="例如：银座线 3 站"
-                className="border-0 rounded-xl bg-canvas px-3 py-2 text-xs text-ink font-medium outline-none sm:col-span-2 placeholder:text-subtle/80"
+                className="h-9 border border-border rounded-lg bg-surface px-3 text-xs text-ink outline-none sm:col-span-2 focus:border-ink placeholder:text-subtle"
               />
               <input
                 type="text"
                 value={transitDuration}
                 onChange={e => setTransitDuration(e.target.value)}
                 placeholder="耗时，如 15分钟"
-                className="border-0 rounded-xl bg-canvas px-3 py-2 text-xs text-ink font-medium outline-none placeholder:text-subtle/80"
+                className="h-9 border border-border rounded-lg bg-surface px-3 text-xs text-ink outline-none focus:border-ink placeholder:text-subtle"
               />
             </div>
           )}
         </div>
 
+        {/* Booking Ref + Cost */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="sheet-inline-control flex items-center gap-3 d-row">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Clock className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">开始时间</div>
-              <TimePicker format="HH:mm" value={startTime} onChange={setStartTime} className="w-full" placeholder="选择" />
-            </div>
-          </div>
-
-          <div className="sheet-inline-control flex items-center gap-3 d-row">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Clock className="h-4 w-4 text-subtle" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">结束时间</div>
-              <TimePicker format="HH:mm" value={endTime} onChange={setEndTime} className="w-full" placeholder="选填" />
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex items-center gap-3 d-row">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Ticket className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">预订号 / 航班号</div>
-              <input
-                type="text"
-                value={bookingRef}
-                onChange={e => setBookingRef(e.target.value)}
-                placeholder="选填"
-                className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm text-ink font-semibold outline-none placeholder:text-subtle/70 placeholder:font-normal"
-              />
-            </div>
-          </div>
-
-          <div className="sheet-inline-control flex items-center gap-3 d-row">
-            <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-              <Wallet className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-subtle font-medium">
-                预算 (
-                {currency}
-                )
-              </div>
-              <InputNumber min={0} step={10} value={costEstimate} onChange={setCostEstimate} className="!w-full" placeholder="0" />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3.5 d-row">
-          <span className="mt-0.5 h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
-            <FileText className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] text-subtle font-medium">路书笔记</div>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              placeholder="路线贴士、预约信息、拍照机位..."
-              className="mt-0.5 w-full resize-none border-0 bg-transparent p-0 text-sm text-ink font-medium outline-none placeholder:text-subtle/70 placeholder:font-normal"
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">预订号 / 航班号</label>
+            <input
+              type="text"
+              value={bookingRef}
+              onChange={e => setBookingRef(e.target.value)}
+              placeholder="选填"
+              className="h-9.5 w-full border border-border rounded-lg border-solid bg-surface px-3 text-sm text-ink outline-none transition focus:border-ink placeholder:text-subtle"
             />
           </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs text-ink font-medium">
+              预算 (
+              {currency}
+              )
+            </label>
+            <InputNumber
+              min={0}
+              step={10}
+              value={costEstimate}
+              onChange={setCostEstimate}
+              placeholder="0"
+              className="h-9.5 !w-full"
+            />
+          </div>
+        </div>
+
+        {/* Notes */}
+        <div>
+          <label className="mb-1.5 block text-xs text-ink font-medium">路书笔记</label>
+          <textarea
+            rows={3}
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder="路线贴士、预约信息、拍照机位..."
+            className="w-full resize-none border border-border rounded-lg border-solid bg-surface p-3 text-sm text-ink outline-none transition focus:border-ink placeholder:text-subtle"
+          />
         </div>
       </div>
     </SheetModal>

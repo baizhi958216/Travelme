@@ -1,28 +1,31 @@
 import type { ChecklistCategory, ItineraryItemDTO, PlaceSearchResultDTO, TripDetailDTO, UserPublic } from '@travelme/shared'
 import type { ItineraryViewMode } from './ItineraryTab'
 import { getTripDayCount } from '@travelme/shared'
-import { App as AntdApp, Tooltip } from 'antd'
+import { App as AntdApp } from 'antd'
 import {
   ArrowLeft,
-  Bot,
+  ArrowRight,
   Calendar,
   CheckSquare,
   Compass,
-  Copy,
   Globe2,
   Image as ImageIcon,
   MapPin,
   Share2,
+  Sparkles,
+  Upload,
   Users,
   Wallet,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDestinationPhoto } from '../../hooks/useDestinationPhoto'
 import { useTripSync } from '../../hooks/useTripSync'
 import { api } from '../../lib/api'
-import { COVER_THEMES, formatMoney, getTripCountdownText } from '../../lib/constants'
+import { COVER_THEMES, getTripCountdownText } from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
+import { ImageCropModal } from '../ui/ImageCropModal'
 import { SheetModal } from '../ui/SheetModal'
+import { UserAvatar } from '../ui/UserAvatar'
 import { AiDrawer } from './AiDrawer'
 import { ChecklistTab } from './ChecklistTab'
 import { CollabTab } from './CollabTab'
@@ -62,6 +65,9 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
   const [showCoverModal, setShowCoverModal] = useState(false)
   const [coverInput, setCoverInput] = useState('')
   const [savingCover, setSavingCover] = useState(false)
+  const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null)
+  const [uploadingCover, setUploadingCover] = useState(false)
+  const coverFileInputRef = useRef<HTMLInputElement | null>(null)
   const [coverImgFailed, setCoverImgFailed] = useState(false)
   const [geocoding, setGeocoding] = useState(false)
 
@@ -385,6 +391,43 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
     }
   }
 
+  function handleSelectCoverFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file)
+      return
+    if (!file.type.startsWith('image/')) {
+      message.warning('请选择图片文件（JPG、PNG 或 WebP）')
+      return
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      message.warning('原图过大，请选择 15MB 以内的图片')
+      return
+    }
+    setPendingCoverFile(file)
+  }
+
+  async function handleConfirmCoverCrop(dataUrl: string) {
+    if (!trip)
+      return
+    setUploadingCover(true)
+    try {
+      const uploaded = await api.uploadMedia(dataUrl)
+      const res = await api.updateTrip(trip.id, { coverUrl: uploaded.url })
+      setTrip(prev => prev ? { ...prev, coverUrl: res.trip.coverUrl } : prev)
+      setCoverInput(res.trip.coverUrl)
+      setPendingCoverFile(null)
+      setShowCoverModal(false)
+      message.success('封面已上传并更新')
+    }
+    catch (err) {
+      message.error(err instanceof Error ? err.message : '封面上传失败')
+    }
+    finally {
+      setUploadingCover(false)
+    }
+  }
+
   function handleDeleteTrip() {
     if (!trip)
       return
@@ -415,13 +458,11 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
 
   const currentDayCount = trip.items.filter(i => i.dayIndex === selectedDay).length
   const totalDays = getTripDayCount(trip.startDate, trip.endDate)
-  const totalSpent = trip.expenses.reduce((sum, e) => sum + e.baseAmount, 0)
-  const checklistDone = trip.checklists.filter(c => c.isDone).length
-  const checklistPct = trip.checklists.length ? Math.round((checklistDone / trip.checklists.length) * 100) : 0
   const theme = COVER_THEMES[trip.coverTheme] ?? COVER_THEMES.sky
   const countdown = getTripCountdownText(trip.startDate, trip.endDate)
   const canEdit = trip.role === 'owner' || trip.role === 'editor'
   const isSingleDayView = tab === 'itinerary' && typeof itineraryView === 'number'
+  const hasCoverPhoto = Boolean(photoUrl && !coverImgFailed)
 
   function handleChangeItineraryView(next: ItineraryViewMode) {
     setItineraryView(next)
@@ -430,82 +471,108 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
   }
 
   return (
-    <div className={`min-h-100dvh flex bg-canvas lg:p-4 lg:pb-4 ${isSingleDayView ? 'pb-8' : 'pb-22'}`}>
-      {/* Desktop Slim Dark Obsidian Sidebar Rail */}
-      <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-18 shrink-0 flex-col items-center justify-between rounded-[24px] bg-obsidian py-6 text-white lg:flex">
-        <div className="flex flex-col items-center gap-6">
-          <Tooltip title="返回全部行程" placement="right">
+    <div className={`tm-sky-wash min-h-100dvh flex bg-canvas lg:pb-0 ${isSingleDayView ? 'pb-8' : 'pb-28'}`}>
+      {/* Desktop Floating-Card Navigation Sidebar */}
+      <aside className="sticky top-0 hidden h-100dvh w-64 shrink-0 flex-col justify-between p-4 lg:flex">
+        <div className="h-full flex flex-col justify-between border border-black/[0.04] rounded-[28px] bg-surface p-4 shadow-[0_10px_32px_-14px_rgba(20,21,24,0.08)]">
+          <div>
             <button
               type="button"
               onClick={onBack}
-              className="h-10 w-10 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white text-ink transition hover:scale-105"
+              className="mb-5 w-full flex cursor-pointer items-center gap-2 border-0 rounded-full bg-soft/75 px-3.5 py-2 text-xs text-ink font-medium transition hover:bg-soft"
             >
-              <ArrowLeft className="h-4.5 w-4.5" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span>返回全部行程</span>
             </button>
-          </Tooltip>
 
-          <nav className="flex flex-col items-center gap-3">
-            {WORKSPACE_TABS.map((item) => {
-              const Icon = item.icon
-              const active = tab === item.key
-              return (
-                <Tooltip key={item.key} title={item.fullLabel} placement="right">
+            <div className="mb-5 border-b border-border/80 px-2 pb-4">
+              <div className="truncate text-[17px] text-ink font-semibold leading-snug tracking-[-0.015em]">
+                {trip.title}
+              </div>
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted tabular-nums">
+                <MapPin className="h-3 w-3 shrink-0 text-subtle" />
+                <span className="truncate">{trip.destination}</span>
+                <span>·</span>
+                <span className="shrink-0">
+                  {totalDays}
+                  天
+                </span>
+              </div>
+            </div>
+
+            <nav className="flex flex-col gap-1.5">
+              {WORKSPACE_TABS.map((item) => {
+                const Icon = item.icon
+                const active = tab === item.key
+                return (
                   <button
+                    key={item.key}
                     type="button"
                     onClick={() => setTab(item.key)}
-                    className={`h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full transition-all ${
+                    className={`w-full flex cursor-pointer items-center gap-3 border-0 rounded-full px-3.5 py-2.5 text-sm font-medium transition-all ${
                       active
-                        ? 'bg-white text-ink'
-                        : 'bg-transparent text-white/55 hover:bg-white/10 hover:text-white'
+                        ? 'bg-obsidian text-white font-semibold shadow-[0_6px_16px_-6px_rgba(20,21,24,0.35)]'
+                        : 'bg-transparent text-muted hover:bg-soft hover:text-ink'
                     }`}
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.fullLabel}</span>
                   </button>
-                </Tooltip>
-              )
-            })}
-          </nav>
-        </div>
+                )
+              })}
+            </nav>
+          </div>
 
-        <div className="flex flex-col items-center gap-3">
-          <div
-            title={user.name}
-            style={{ backgroundColor: user.avatarColor || '#3B82F6' }}
-            className="h-9 w-9 flex items-center justify-center rounded-full text-xs text-white font-bold ring-2 ring-white/25"
-          >
-            {user.name.slice(0, 1).toUpperCase()}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 rounded-full bg-canvas px-3 py-1.5 text-xs text-muted">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${wsConnected ? 'bg-[#16A34A]' : 'bg-subtle'}`} />
+              <span className="truncate tabular-nums">
+                {wsConnected
+                  ? (presence.length > 1 ? `${presence.length} 人在线协作` : '已实时同步')
+                  : '离线模式'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5 rounded-2xl bg-canvas/80 p-2.5">
+              <UserAvatar
+                name={user.name}
+                avatarColor={user.avatarColor}
+                avatarUrl={user.avatarUrl}
+                className="h-8.5 w-8.5 text-xs shadow-sm"
+              />
+              <div className="min-w-0">
+                <div className="truncate text-xs text-ink font-semibold">{user.name}</div>
+                <div className="truncate text-[11px] text-subtle">{user.email}</div>
+              </div>
+            </div>
           </div>
         </div>
       </aside>
 
-      {/* Center + Right Bento Workspace */}
-      <div className="min-w-0 flex flex-1 flex-col gap-5 xl:flex-row lg:pl-5">
-        {/* Main Column */}
-        <div className="min-w-0 flex flex-1 flex-col">
-          {/* Scenic Hero Photo Header: hidden in single-day focus mode to maximize itinerary space */}
+      {/* Main Workspace Area (clean single focus column for non-map tabs, full split for itinerary) */}
+      <div className="min-w-0 flex flex-1 flex-col">
+        <div
+          className={`mx-auto w-full flex flex-1 flex-col lg:px-7 lg:py-6 ${
+            tab === 'itinerary' ? 'max-w-1320px' : 'max-w-900px'
+          }`}
+        >
+          {/* Editorial Trip Header */}
           {isSingleDayView
             ? (
-                <div className="hidden items-center justify-between gap-3 rounded-[20px] bg-surface px-4 py-2.5 shadow-[0_2px_10px_rgba(17,17,17,0.04)] lg:flex">
-                  <div className="min-w-0 flex items-center gap-3">
-                    <h1 className="m-0 truncate text-base text-ink font-bold">{trip.title}</h1>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted">
+                <div className="hidden items-center justify-between gap-3 border border-black/[0.04] rounded-full bg-surface px-5 py-2.5 shadow-[0_6px_20px_-10px_rgba(20,21,24,0.08)] lg:flex">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <h1 className="m-0 truncate text-base text-ink font-semibold tracking-[-0.01em]">{trip.title}</h1>
+                    <span className="text-border">|</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted tabular-nums">
                       {trip.scope === 'international'
                         ? <Globe2 className="h-3.5 w-3.5" />
                         : <MapPin className="h-3.5 w-3.5" />}
                       <span>{trip.destination}</span>
                       <span>·</span>
-                      <span className="tabular-nums">
+                      <span>
                         {trip.startDate.slice(5)}
                         {' – '}
                         {trip.endDate.slice(5)}
-                      </span>
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1 text-[11px] text-muted font-medium">
-                      <span className={`h-1.5 w-1.5 rounded-full ${wsConnected ? 'bg-[#16A34A]' : 'bg-subtle'}`} />
-                      <span className="tabular-nums">
-                        {wsConnected
-                          ? (presence.length > 1 ? `${presence.length} 人在线` : '已同步')
-                          : '离线'}
                       </span>
                     </span>
                   </div>
@@ -514,16 +581,16 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                     <button
                       type="button"
                       onClick={() => setShowAiDrawer(true)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full bg-canvas px-3 py-1.5 text-xs text-ink font-semibold transition hover:bg-soft"
+                      className="h-8.5 d-btn-white px-3.5 text-xs"
                     >
-                      <Bot className="h-3.5 w-3.5" />
-                      <span>AI 助手</span>
+                      <Sparkles className="h-3.5 w-3.5 text-skyaccent" />
+                      <span>AI 规划</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCopy(trip.inviteCode, '邀请码')}
                       title="复制邀请码"
-                      className="h-8 w-8 flex cursor-pointer items-center justify-center border-0 rounded-full bg-canvas text-ink transition hover:bg-soft"
+                      className="h-8.5 w-8.5 d-icon-btn"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                     </button>
@@ -532,55 +599,55 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
               )
             : (
                 <div
-                  className={`relative flex flex-col justify-between overflow-hidden bg-cover bg-center text-white lg:rounded-[26px] ${
-                    tab === 'itinerary' ? 'min-h-40 lg:min-h-36' : 'min-h-48 lg:min-h-48'
-                  }`}
+                  className="relative min-h-52 flex flex-col justify-between overflow-hidden bg-cover bg-center text-white lg:min-h-56 lg:rounded-[28px] lg:shadow-[0_18px_44px_-18px_rgba(20,21,24,0.28)]"
                   style={{ background: theme.gradient }}
                 >
-                  {photoUrl && !coverImgFailed && (
-                    <img
-                      src={photoUrl}
-                      alt={trip.destination}
-                      onError={() => setCoverImgFailed(true)}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  )}
+                  {hasCoverPhoto
+                    ? (
+                        <img
+                          src={photoUrl}
+                          alt={trip.destination}
+                          onError={() => setCoverImgFailed(true)}
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                      )
+                    : (
+                        <div className="pointer-events-none absolute inset-0 flex select-none items-center justify-end overflow-hidden pr-8">
+                          <span className="text-[96px] text-white/[0.06] font-bold tracking-widest font-mono">
+                            {trip.countryCode || 'TR'}
+                          </span>
+                        </div>
+                      )}
                   <div
                     className="absolute inset-0"
                     style={{
-                      background: 'linear-gradient(180deg, rgba(17,17,17,0.38) 0%, rgba(17,17,17,0.08) 45%, rgba(17,17,17,0.74) 100%)',
+                      background: hasCoverPhoto
+                        ? 'linear-gradient(180deg, rgba(20,21,24,0.34) 0%, rgba(20,21,24,0.12) 42%, rgba(20,21,24,0.78) 100%)'
+                        : 'linear-gradient(180deg, rgba(20,21,24,0.08) 0%, rgba(20,21,24,0.34) 100%)',
                     }}
                   />
 
-                  {/* Top Floating Circle Controls (respects iOS Dynamic Island & Android status bar) */}
-                  <div className="safe-top-header relative z-10 flex items-center justify-between px-4 lg:px-6">
+                  {/* Top Action Row */}
+                  <div className="safe-top-header relative z-10 flex items-center justify-between px-4 lg:px-6 lg:pt-5">
                     <button
                       type="button"
                       onClick={onBack}
                       aria-label="返回行程列表"
-                      className="h-9 w-9 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white/90 text-ink shadow-sm backdrop-blur-md transition lg:hidden hover:bg-white"
+                      className="h-9.5 w-9.5 flex cursor-pointer items-center justify-center border-0 rounded-full bg-white/92 text-ink shadow-sm backdrop-blur-md transition lg:hidden hover:bg-white"
                     >
-                      <ArrowLeft className="h-4.5 w-4.5" />
+                      <ArrowLeft className="h-4 w-4" />
                     </button>
 
-                    <span className="hidden items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur-md lg:inline-flex">
-                      <span className={`h-2 w-2 rounded-full ${wsConnected ? 'bg-[#4ADE80]' : 'bg-white/40'}`} />
-                      <span className="tabular-nums">
-                        {wsConnected
-                          ? (presence.length > 1 ? `${presence.length} 人在线协作` : '已实时同步')
-                          : '离线模式'}
-                      </span>
-                    </span>
+                    <div className="hidden items-center gap-1.5 border border-white/15 rounded-full bg-black/28 px-3.5 py-1.5 text-xs text-white/95 font-medium backdrop-blur-md lg:inline-flex">
+                      {trip.scope === 'international'
+                        ? <Globe2 className="h-3.5 w-3.5" />
+                        : <MapPin className="h-3.5 w-3.5" />}
+                      <span>{trip.destination}</span>
+                      <span className="opacity-60">·</span>
+                      <span className="tabular-nums">{countdown.text}</span>
+                    </div>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowAiDrawer(true)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full bg-white/92 px-3 py-1.5 text-xs text-ink font-semibold shadow-sm backdrop-blur-md transition hover:bg-white"
-                      >
-                        <Bot className="h-3.5 w-3.5" />
-                        <span>AI 助手</span>
-                      </button>
                       {canEdit && (
                         <button
                           type="button"
@@ -590,7 +657,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                           }}
                           title="自定义封面图"
                           aria-label="自定义封面图"
-                          className="h-8.5 w-8.5 flex cursor-pointer items-center justify-center border-0 rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55"
+                          className="h-9 w-9 d-glass-btn"
                         >
                           <ImageIcon className="h-4 w-4" />
                         </button>
@@ -600,101 +667,124 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                         onClick={() => handleCopy(trip.inviteCode, '邀请码')}
                         title="复制邀请码"
                         aria-label="复制邀请码"
-                        className="h-8.5 w-8.5 flex cursor-pointer items-center justify-center border-0 rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55"
+                        className="h-9 w-9 d-glass-btn"
                       >
                         <Share2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
 
-                  {/* Bottom Title Overlay (flow layout prevents collision with top controls on notched phones) */}
-                  <div className="relative z-10 px-4 pb-8 pt-6 lg:px-6 lg:pb-4 lg:pt-5">
-                    <div className="flex items-center gap-1.5 text-xs text-white/85 font-medium">
-                      {trip.scope === 'international'
-                        ? <Globe2 className="h-3.5 w-3.5" />
-                        : <MapPin className="h-3.5 w-3.5" />}
-                      <span>{trip.destination}</span>
-                      <span>·</span>
-                      <span className="tabular-nums">{countdown.text}</span>
+                  {/* Title + Clean Glass Metadata & Overlapping Avatars */}
+                  <div className="relative z-10 flex flex-col justify-between gap-3 px-4 pb-6 pt-8 sm:flex-row sm:items-end lg:px-6 lg:pb-6 lg:pt-8">
+                    <div className="min-w-0">
+                      <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-black/28 px-2.5 py-0.5 text-[11px] text-white/92 font-medium backdrop-blur-md lg:hidden">
+                        {trip.scope === 'international'
+                          ? <Globe2 className="h-3 w-3" />
+                          : <MapPin className="h-3 w-3" />}
+                        <span>{trip.destination}</span>
+                        <span className="opacity-60">·</span>
+                        <span className="tabular-nums">{countdown.text}</span>
+                      </div>
+                      <h1 className="m-0 truncate text-2xl font-bold leading-tight tracking-[-0.025em] sm:text-[32px]">
+                        {trip.title}
+                      </h1>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-white/92 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 border border-white/20 rounded-full bg-white/18 px-3 py-1 backdrop-blur-md">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {trip.startDate.slice(5)}
+                          {' – '}
+                          {trip.endDate.slice(5)}
+                          {' · '}
+                          {totalDays}
+                          天
+                        </span>
+                        <span className="inline-flex items-center gap-1 border border-white/20 rounded-full bg-white/18 px-3 py-1 backdrop-blur-md">
+                          <Wallet className="h-3.5 w-3.5" />
+                          {trip.baseCurrency}
+                        </span>
+                      </div>
                     </div>
-                    <h1 className="m-0 mt-0.5 truncate text-xl font-bold leading-tight tracking-tight sm:text-2xl">
-                      {trip.title}
-                    </h1>
+
+                    {/* Member Avatar Stack (Tripzo / Roamify inspired) */}
+                    <div className="hidden items-center gap-2.5 border border-white/18 rounded-full bg-black/28 px-3 py-1.5 backdrop-blur-md sm:inline-flex">
+                      <div className="flex items-center -space-x-2">
+                        {trip.members.slice(0, 4).map(m => (
+                          <UserAvatar
+                            key={m.userId}
+                            name={m.user.name}
+                            avatarColor={m.user.avatarColor}
+                            avatarUrl={m.user.avatarUrl}
+                            className="h-7 w-7 text-[11px] ring-2 ring-white/80"
+                          />
+                        ))}
+                      </div>
+                      <span className="text-xs text-white/92 font-medium tabular-nums">
+                        {trip.members.length}
+                        {' 人同行'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               )}
 
           {/* Content Container */}
           <div
-            className={`relative z-20 flex flex-1 flex-col gap-4 bg-canvas px-4 lg:px-0 ${
+            className={`relative z-20 flex flex-1 flex-col gap-5 bg-transparent px-4 lg:px-0 ${
               isSingleDayView
-                ? 'pt-0 lg:mt-3.5'
-                : 'rounded-t-[24px] pt-4 -mt-5 lg:mt-4 lg:rounded-none lg:pt-0'
+                ? 'pt-0 lg:mt-4'
+                : 'pt-4 lg:mt-5 lg:pt-0'
             }`}
           >
-            {/* Compact Metadata Chips (Hidden when focused on a single day) */}
+            {/* Signature Conversational AI Prompt Bar (Planner. + Tripzo inspired) */}
+            {!isSingleDayView && tab === 'itinerary' && (
+              <button
+                type="button"
+                onClick={() => setShowAiDrawer(true)}
+                className="tm-ai-shell w-full cursor-pointer border-0 text-left"
+              >
+                <div className="tm-ai-inner justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3">
+                  <div className="min-w-0 flex items-center gap-3">
+                    <span className="h-8 w-8 flex shrink-0 items-center justify-center rounded-full bg-skyaccent-soft text-skyaccent">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm text-ink font-medium">
+                        让 AI 为「
+                        {trip.destination}
+                        」规划每日行程、顺路优化或推荐美食...
+                      </div>
+                    </div>
+                  </div>
+                  <span className="h-8 w-8 flex shrink-0 items-center justify-center rounded-full bg-obsidian text-white">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+              </button>
+            )}
+
+            {/* Tablet Horizontal Tab Strip (hidden on mobile & lg+) */}
             {!isSingleDayView && (
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pl-1.5 pr-3 shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
-                    <span className="h-6 w-6 flex items-center justify-center rounded-full bg-obsidian text-white">
-                      <Calendar className="h-3 w-3" />
-                    </span>
-                    <span className="text-xs text-ink font-semibold tabular-nums">
-                      {trip.startDate.slice(5)}
-                      {' – '}
-                      {trip.endDate.slice(5)}
-                      {' · '}
-                      {totalDays}
-                      天
-                    </span>
-                  </div>
-
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pl-1.5 pr-3 shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
-                    <span className="h-6 w-6 flex items-center justify-center rounded-full bg-obsidian text-white">
-                      <Users className="h-3 w-3" />
-                    </span>
-                    <span className="text-xs text-ink font-semibold tabular-nums">
-                      {trip.members.length}
-                      {' 人同行'}
-                    </span>
-                  </div>
-
-                  <div className="hidden items-center gap-1.5 rounded-full bg-surface py-1 pl-1.5 pr-3 shadow-[0_2px_8px_rgba(17,17,17,0.04)] sm:inline-flex">
-                    <span className="h-6 w-6 flex items-center justify-center rounded-full bg-obsidian text-white">
-                      <Wallet className="h-3 w-3" />
-                    </span>
-                    <span className="text-xs text-ink font-semibold tabular-nums">
-                      {trip.baseCurrency}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Tablet Pill Tabs (hidden on lg+ where left sidebar rail handles navigation cleanly) */}
-                <div className="hidden items-center gap-1.5 rounded-full bg-surface p-1 shadow-[0_2px_10px_rgba(17,17,17,0.04)] lg:hidden md:flex">
-                  {WORKSPACE_TABS.map((item) => {
-                    const active = tab === item.key
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => setTab(item.key)}
-                        className={`cursor-pointer border-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                          active
-                            ? 'bg-obsidian text-white'
-                            : 'bg-transparent text-muted hover:text-ink'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    )
-                  })}
-                </div>
+              <div className="hidden items-center gap-2 lg:hidden md:flex">
+                {WORKSPACE_TABS.map((item) => {
+                  const active = tab === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setTab(item.key)}
+                      className={`px-4 py-2 text-xs font-semibold ${
+                        active ? 'd-pill-active' : 'd-pill-inactive'
+                      }`}
+                    >
+                      {item.fullLabel}
+                    </button>
+                  )
+                })}
               </div>
             )}
 
             {/* Active Tab View */}
-            <main className="flex-1">
+            <main key={`workspace-tab-${tab}`} className="tm-tab-enter flex-1">
               {tab === 'itinerary' && (
                 <ItineraryTab
                   trip={trip}
@@ -753,97 +843,12 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
             </main>
           </div>
         </div>
-
-        {/* Right Bento Stat Sidebar on Desktop (hidden on itinerary tab to give full width to Roadbook + Map split) */}
-        {tab !== 'itinerary' && (
-          <aside className="hidden w-68 shrink-0 flex-col gap-4 xl:flex">
-            <div className="d-card p-5">
-              <div className="flex items-center justify-between text-xs text-muted font-medium">
-                <span>行程站点数</span>
-                <Calendar className="h-4 w-4 text-subtle" />
-              </div>
-              <div className="mt-2.5 text-3xl text-ink font-bold tracking-tight tabular-nums">
-                {trip.items.length}
-                <span className="ml-1 text-sm text-muted font-medium">站</span>
-              </div>
-            </div>
-
-            <div className="d-card p-5">
-              <div className="flex items-center justify-between text-xs text-muted font-medium">
-                <span>
-                  已记录花费 (
-                  {trip.baseCurrency}
-                  )
-                </span>
-                <Wallet className="h-4 w-4 text-subtle" />
-              </div>
-              <div className="mt-2.5 truncate text-3xl text-ink font-bold tracking-tight tabular-nums">
-                {formatMoney(totalSpent, trip.baseCurrency)}
-              </div>
-            </div>
-
-            <div className="d-card p-5">
-              <div className="flex items-center justify-between text-xs text-muted font-medium">
-                <span>行前清单进度</span>
-                <CheckSquare className="h-4 w-4 text-subtle" />
-              </div>
-              <div className="mt-2.5 text-3xl text-ink font-bold tracking-tight tabular-nums">
-                {checklistPct}
-                %
-              </div>
-              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-soft">
-                <div className="h-full rounded-full bg-obsidian transition-all" style={{ width: `${checklistPct}%` }} />
-              </div>
-            </div>
-
-            {/* Soft Sky-Tinted Invite Friends Card (Exact Shot 2 Bottom-Right!) */}
-            <div
-              className="flex flex-1 flex-col justify-between rounded-[22px] p-5 text-center shadow-[0_2px_16px_rgba(17,17,17,0.04)]"
-              style={{
-                background: 'linear-gradient(180deg, #FFFFFF 0%, #F7FAFF 52%, #CFE2FF 100%)',
-              }}
-            >
-              <div>
-                <h3 className="m-0 text-base text-ink font-bold">邀请同行伙伴</h3>
-                <p className="mb-0 mt-1 text-xs text-muted leading-relaxed">
-                  分享邀请码，和朋友实时共同规划路线与分摊账单。
-                </p>
-              </div>
-
-              <div className="my-5 flex flex-col items-center gap-2">
-                <div className="flex items-center justify-center -space-x-2">
-                  {trip.members.slice(0, 4).map(m => (
-                    <span
-                      key={m.userId}
-                      style={{ backgroundColor: m.user.avatarColor || '#141416' }}
-                      className="h-10 w-10 flex items-center justify-center rounded-full text-xs text-white font-bold shadow-sm ring-2 ring-white"
-                    >
-                      {m.user.name.slice(0, 1).toUpperCase()}
-                    </span>
-                  ))}
-                </div>
-                <span className="text-xs text-ink font-semibold tracking-widest font-mono">
-                  {trip.inviteCode}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleCopy(trip.inviteCode, '邀请码')}
-                className="h-10 w-full inline-flex cursor-pointer items-center justify-center gap-1.5 border-0 rounded-full bg-white text-xs text-ink font-semibold shadow-sm transition hover:bg-obsidian hover:text-white"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                <span>{copiedText === '邀请码' ? '已复制邀请码' : '+ 复制邀请码'}</span>
-              </button>
-            </div>
-          </aside>
-        )}
       </div>
 
-      {/* Clean Native-Style Bottom Tab Bar on Mobile (hidden when focused inside a single-day sub-page) */}
+      {/* Floating Obsidian Pill Mobile Dock (Roamify inspired) */}
       {!isSingleDayView && (
-        <nav className="safe-bottom-bar fixed bottom-0 left-0 right-0 z-40 border-t border-border/80 bg-surface/95 px-2 pt-1.5 backdrop-blur-md lg:hidden">
-          <div className="grid grid-cols-4 mx-auto max-w-440px">
+        <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 flex justify-center px-5 pb-[max(env(safe-area-inset-bottom,0px),14px)] lg:hidden">
+          <nav className="tm-floating-dock pointer-events-auto flex items-center gap-1.5 rounded-full p-2">
             {WORKSPACE_TABS.map((item) => {
               const Icon = item.icon
               const active = tab === item.key
@@ -856,17 +861,20 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                     if (item.key === 'itinerary')
                       setItineraryView('overview')
                   }}
-                  className={`flex flex-col cursor-pointer items-center justify-center gap-0.5 border-0 bg-transparent py-1.5 text-[11px] font-semibold transition ${
-                    active ? 'text-ink' : 'text-subtle'
+                  aria-label={item.fullLabel}
+                  className={`h-11 flex cursor-pointer items-center justify-center gap-1.5 border-0 rounded-full text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-white px-4 text-ink shadow-sm'
+                      : 'w-11 bg-transparent text-white/70 hover:text-white'
                   }`}
                 >
-                  <Icon className={`h-5 w-5 ${active ? 'stroke-[2.25]' : 'stroke-[1.75]'}`} />
-                  <span>{item.label}</span>
+                  <Icon className="h-4.5 w-4.5 shrink-0" />
+                  {active && <span>{item.label}</span>}
                 </button>
               )
             })}
-          </div>
-        </nav>
+          </nav>
+        </div>
       )}
 
       {showItemModal && (
@@ -941,6 +949,40 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
           )}
         >
           <div className="flex flex-col gap-3">
+            <input
+              ref={coverFileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleSelectCoverFile}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              disabled={uploadingCover || savingCover}
+              onClick={() => coverFileInputRef.current?.click()}
+              className="w-full flex cursor-pointer items-center justify-between gap-3 border border-border rounded-2xl border-dashed bg-canvas/70 px-4 py-3.5 text-left transition disabled:cursor-wait hover:border-ink/30 hover:bg-soft"
+            >
+              <div className="flex items-center gap-3">
+                <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-sm">
+                  <Upload className="h-4 w-4" />
+                </span>
+                <div>
+                  <div className="text-sm text-ink font-semibold">上传本地图片并裁剪</div>
+                  <div className="text-[11px] text-subtle">支持 JPG / PNG / WebP，16:9 横幅裁剪</div>
+                </div>
+              </div>
+              <span className="rounded-full bg-obsidian px-3 py-1 text-[11px] text-white font-semibold">
+                选择图片
+              </span>
+            </button>
+
+            <div className="flex items-center gap-2 px-1 text-[11px] text-subtle">
+              <div className="h-px flex-1 bg-border/80" />
+              <span>或粘贴网络图片链接</span>
+              <div className="h-px flex-1 bg-border/80" />
+            </div>
+
             <div className="flex items-center gap-3.5 d-row">
               <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-canvas text-ink">
                 <ImageIcon className="h-4 w-4" />
@@ -963,6 +1005,23 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
             </p>
           </div>
         </SheetModal>
+      )}
+
+      {pendingCoverFile && (
+        <ImageCropModal
+          title="裁剪行程封面"
+          subtitle="拖动调整视野，滑动缩放以匹配 16:9 封面比例"
+          file={pendingCoverFile}
+          aspect={16 / 9}
+          shape="rect"
+          outputWidth={1280}
+          outputHeight={720}
+          quality={0.85}
+          confirmText="保存封面"
+          submitting={uploadingCover}
+          onCancel={() => setPendingCoverFile(null)}
+          onConfirm={handleConfirmCoverCrop}
+        />
       )}
     </div>
   )

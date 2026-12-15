@@ -1,9 +1,18 @@
 import type { ItineraryItemDTO } from '@travelme/shared'
-import { Alert, Checkbox, Drawer, Form, Input } from 'antd'
-import { ArrowUp, Bot, FileText, MessageSquare, SlidersHorizontal } from 'lucide-react'
+import { Drawer } from 'antd'
+import {
+  AlertCircle,
+  ArrowUp,
+  Check,
+  CheckCircle2,
+  FileText,
+  Info,
+  MessageSquare,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
-import { FAN_PREVIEW_PHOTOS } from '../../lib/constants'
 
 interface AiDrawerProps {
   tripId: string
@@ -24,6 +33,21 @@ const PACE_OPTIONS: Array<{ value: 'relaxed' | 'balanced' | 'packed', label: str
   { value: 'relaxed', label: '轻松慢游', desc: '每日 2–3 站' },
   { value: 'balanced', label: '张弛有度', desc: '每日 3–4 站' },
   { value: 'packed', label: '充实打卡', desc: '每日 5 站+' },
+]
+
+const QUICK_PREFERENCES = [
+  '地道美食',
+  '减少折返',
+  '小众出片',
+  '咖啡漫步',
+  '文化地标',
+  '亲子友好',
+]
+
+const QUICK_QUESTIONS = [
+  '当地交通卡怎么买最划算？',
+  '推荐 3 家本地人常去的餐厅',
+  '行程有哪些顺路或避坑建议？',
 ]
 
 export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawerProps) {
@@ -50,7 +74,19 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
       .catch(() => {})
   }, [])
 
-  async function handleGenerate() {
+  function toggleQuickPref(tag: string) {
+    setPreferences((prev) => {
+      const trimmed = prev.trim()
+      if (!trimmed)
+        return tag
+      if (trimmed.includes(tag))
+        return trimmed
+      return `${trimmed}，${tag}`
+    })
+  }
+
+  async function handleGenerate(e: React.FormEvent) {
+    e.preventDefault()
     setError('')
     setSuccessMsg('')
     setLoading(true)
@@ -67,7 +103,8 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
     }
   }
 
-  async function handleParse() {
+  async function handleParse(e: React.FormEvent) {
+    e.preventDefault()
     if (!bookingText.trim())
       return
     setError('')
@@ -87,9 +124,9 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
     }
   }
 
-  async function handleSendChat() {
-    const text = chatInput.trim()
-    if (!text || loading)
+  async function handleSendChat(customText?: string) {
+    const text = (customText ?? chatInput).trim()
+    if (!text || loading || !aiEnabled)
       return
     setError('')
     const nextHistory = [...messages, { id: crypto.randomUUID(), role: 'user' as const, content: text }]
@@ -113,13 +150,13 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
     <Drawer
       open
       title={(
-        <div className="flex items-center gap-2.5">
-          <span className="h-8 w-8 flex items-center justify-center rounded-full bg-obsidian text-white">
-            <Bot className="h-4 w-4" />
+        <div className="flex items-center gap-3">
+          <span className="h-9 w-9 flex shrink-0 items-center justify-center rounded-full bg-skyaccent-soft text-skyaccent">
+            <Sparkles className="h-4.5 w-4.5" />
           </span>
-          <div>
-            <div className="text-base text-ink font-bold leading-tight">AI 行程助手</div>
-            <div className="text-[11px] text-muted font-normal">{destination}</div>
+          <div className="min-w-0">
+            <div className="text-[17px] text-ink font-semibold leading-tight font-serif">AI 行程助手</div>
+            <div className="mt-0.5 truncate text-xs text-muted font-normal">{destination}</div>
           </div>
         </div>
       )}
@@ -128,19 +165,26 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
       onClose={onClose}
       destroyOnHidden
     >
-      <div className="h-full flex flex-col gap-4">
+      <div className="h-full flex flex-col gap-5">
         {!aiEnabled && (
-          <Alert
-            type="warning"
-            showIcon
-            className="!rounded-2xl"
-            message="智能行程助手暂未开启"
-            description="请联系管理员在服务端完成配置后使用。"
-          />
+          <div className="flex items-start gap-2.5 border border-[#FDE68A]/80 rounded-2xl border-solid bg-[#FFFBEB] px-3.5 py-3">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+            <div className="min-w-0 text-xs leading-relaxed">
+              <div className="text-[#92400E] font-semibold">智能行程助手暂未开启</div>
+              <div className="mt-0.5 text-[#B45309]">请联系管理员在服务端完成配置后使用。</div>
+            </div>
+          </div>
         )}
 
-        {/* Pill Mode Switch */}
-        <div className="grid grid-cols-3 rounded-full bg-surface p-1 shadow-[0_2px_10px_rgba(17,17,17,0.04)]">
+        {/* Sliding Pill Segmented Mode Switch */}
+        <div className="relative grid grid-cols-3 rounded-full bg-soft p-1">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-full bg-surface shadow-[0_2px_10px_-3px_rgba(20,21,24,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              transform: `translateX(${mode === 'generate' ? '0%' : mode === 'parse' ? '100%' : '200%'})`,
+            }}
+          />
           {AI_MODES.map((m) => {
             const Icon = m.icon
             const active = mode === m.key
@@ -153,10 +197,8 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
                   setError('')
                   setSuccessMsg('')
                 }}
-                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 border-0 rounded-full py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-[#111111] text-white'
-                    : 'bg-transparent text-muted hover:text-ink'
+                className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 border-0 rounded-full bg-transparent py-2 text-xs font-semibold transition-colors duration-200 ${
+                  active ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -167,9 +209,11 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
         </div>
 
         {mode === 'generate' && (
-          <Form layout="vertical" onFinish={handleGenerate}>
-            <Form.Item label="行程节奏">
-              <div className="grid grid-cols-3 gap-2">
+          <form key="ai-generate" onSubmit={handleGenerate} className="tm-tab-enter flex flex-col gap-5">
+            {/* Pace Selector */}
+            <div>
+              <div className="mb-2.5 text-xs text-muted font-semibold">行程节奏</div>
+              <div className="grid grid-cols-3 gap-2.5">
                 {PACE_OPTIONS.map((opt) => {
                   const active = pace === opt.value
                   return (
@@ -177,95 +221,148 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
                       key={opt.value}
                       type="button"
                       onClick={() => setPace(opt.value)}
-                      className={`cursor-pointer border-0 rounded-2xl px-2 py-2.5 text-center transition-all ${
+                      className={`cursor-pointer border rounded-2xl border-solid px-2.5 py-3 text-center transition-all ${
                         active
-                          ? 'bg-[#111111] text-white shadow-[0_6px_16px_rgba(17,17,17,0.18)]'
-                          : 'bg-surface text-ink shadow-[0_2px_8px_rgba(17,17,17,0.04)] hover:bg-soft'
+                          ? 'border-obsidian bg-obsidian text-white shadow-[0_8px_20px_-8px_rgba(20,21,24,0.42)]'
+                          : 'border-border bg-canvas/55 text-ink hover:bg-soft/75'
                       }`}
                     >
                       <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className={`mt-0.5 text-[10px] ${active ? 'text-white/70' : 'text-muted'}`}>
+                      <div className={`mt-1 text-[10px] tabular-nums ${active ? 'text-white/75' : 'text-muted'}`}>
                         {opt.desc}
                       </div>
                     </button>
                   )
                 })}
               </div>
-            </Form.Item>
+            </div>
 
-            <Form.Item label="出行偏好">
-              <Input.TextArea
+            {/* Preferences with Quick Chips */}
+            <div>
+              <div className="mb-2 text-xs text-muted font-semibold">出行偏好</div>
+              <div className="mb-2.5 flex flex-wrap gap-1.5">
+                {QUICK_PREFERENCES.map((tag) => {
+                  const added = preferences.includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleQuickPref(tag)}
+                      className={`cursor-pointer border rounded-full border-solid px-3 py-1 text-[11px] font-medium transition-all ${
+                        added
+                          ? 'border-skyaccent/40 bg-skyaccent-soft text-skyaccent'
+                          : 'border-border bg-surface text-muted hover:border-ink/25 hover:text-ink'
+                      }`}
+                    >
+                      {added ? `✓ ${tag}` : `+ ${tag}`}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <textarea
                 rows={4}
                 value={preferences}
                 onChange={e => setPreferences(e.target.value)}
                 placeholder={`例如：${destination} 经典景点与地道美食结合，减少折返，适合朋友同行`}
+                className="w-full resize-none appearance-none border border-border rounded-2xl border-solid bg-canvas/55 p-3.5 text-sm text-ink leading-relaxed outline-none transition focus:border-ink/35 focus:bg-surface placeholder:text-subtle"
               />
-            </Form.Item>
+            </div>
 
-            <Form.Item>
-              <Checkbox checked={replaceExisting} onChange={e => setReplaceExisting(e.target.checked)}>
-                <span className="text-xs text-muted">生成后覆盖当前已有日程</span>
-              </Checkbox>
-            </Form.Item>
+            {/* Smooth iOS-Style Toggle Switch Row */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={replaceExisting}
+              onClick={() => setReplaceExisting(v => !v)}
+              className="w-full flex cursor-pointer items-center justify-between gap-3 border-0 rounded-2xl bg-canvas/75 px-4 py-3 text-left transition-colors hover:bg-soft/80"
+            >
+              <div>
+                <div className="text-xs text-ink font-semibold">生成后覆盖当前已有日程</div>
+                <div className="mt-0.5 text-[11px] text-subtle">关闭时将追加到现有日程之后</div>
+              </div>
+              <span
+                className={`relative h-6 w-11 inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-250 ${
+                  replaceExisting ? 'bg-obsidian' : 'bg-[#D6DAE2]'
+                }`}
+              >
+                <span
+                  className={`h-5 w-5 flex items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                    replaceExisting ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                >
+                  {replaceExisting && <Check className="tm-pop h-2.5 w-2.5 stroke-[3] text-obsidian" />}
+                </span>
+              </span>
+            </button>
 
             <button
               type="submit"
               disabled={loading || !aiEnabled}
-              className="h-11.5 w-full d-btn-black"
+              className="h-11.5 w-full d-btn-black text-sm font-semibold"
             >
-              <span>{loading ? '正在规划中...' : '生成每日行程方案'}</span>
+              <Sparkles className="h-4 w-4" />
+              <span>{loading ? '正在规划每日路线...' : '生成每日行程方案'}</span>
             </button>
-          </Form>
+          </form>
         )}
 
         {mode === 'parse' && (
-          <Form layout="vertical" onFinish={handleParse}>
-            <Form.Item label="订单 / 确认短信文本">
-              <Input.TextArea
-                rows={6}
+          <form key="ai-parse" onSubmit={handleParse} className="tm-tab-enter flex flex-col gap-5">
+            <div>
+              <div className="mb-2 text-xs text-muted font-semibold">订单 / 确认短信文本</div>
+              <textarea
+                rows={7}
                 value={bookingText}
                 onChange={e => setBookingText(e.target.value)}
                 placeholder="粘贴机票、高铁、酒店或门票确认短信/邮件内容，系统将自动提取时间与预订号并写入日程"
+                className="w-full resize-none appearance-none border border-border rounded-2xl border-solid bg-canvas/55 p-3.5 text-sm text-ink leading-relaxed outline-none transition focus:border-ink/35 focus:bg-surface placeholder:text-subtle"
               />
-            </Form.Item>
+            </div>
+
             <button
               type="submit"
               disabled={loading || !aiEnabled || !bookingText.trim()}
-              className="h-11.5 w-full d-btn-black"
+              className="h-11.5 w-full d-btn-black text-sm font-semibold"
             >
-              <span>{loading ? '正在解析...' : '识别并导入日程'}</span>
+              <FileText className="h-4 w-4" />
+              <span>{loading ? '正在智能解析...' : '识别并导入日程'}</span>
             </button>
-          </Form>
+          </form>
         )}
 
-        {/* Chat Mode modeled after Shot 1 AI Assistant! */}
         {mode === 'chat' && (
-          <div className="min-h-0 flex flex-1 flex-col gap-3">
-            <div className="min-h-280px flex flex-1 flex-col gap-3 overflow-y-auto rounded-2xl bg-canvas p-4">
+          <div key="ai-chat" className="tm-tab-enter min-h-0 flex flex-1 flex-col gap-3">
+            <div className="min-h-280px flex flex-1 flex-col gap-3 overflow-y-auto rounded-[22px] bg-canvas/75 p-4">
               {messages.length === 0
                 ? (
                     <div className="my-auto flex flex-col items-center text-center">
-                      {/* Fanned 3-Photo Stack (Exact Shot 1 & Shot 3!) */}
-                      <div className="mb-5 flex items-center justify-center">
-                        <div className="h-18 w-15 overflow-hidden rounded-xl shadow-md ring-2 ring-white -rotate-8">
-                          <img src={FAN_PREVIEW_PHOTOS[0]} alt="" className="h-full w-full object-cover" />
-                        </div>
-                        <div className="z-10 h-22 w-18 overflow-hidden rounded-xl shadow-lg ring-2 ring-white -mx-3 -translate-y-1.5">
-                          <img src={FAN_PREVIEW_PHOTOS[1]} alt="" className="h-full w-full object-cover" />
-                        </div>
-                        <div className="h-18 w-15 rotate-8 overflow-hidden rounded-xl shadow-md ring-2 ring-white">
-                          <img src={FAN_PREVIEW_PHOTOS[2]} alt="" className="h-full w-full object-cover" />
-                        </div>
+                      <div className="h-11 w-11 flex items-center justify-center rounded-full bg-skyaccent-soft text-skyaccent">
+                        <Sparkles className="h-5 w-5" />
                       </div>
-                      <div className="text-sm text-ink font-bold">
+                      <div className="mt-3 text-base text-ink font-semibold font-serif">
                         关于
                         {' '}
                         {destination}
                         ，想了解什么？
                       </div>
                       <p className="mb-0 mt-1 max-w-240px text-xs text-muted leading-relaxed">
-                        可以咨询当地交通、路线规划、美食推荐或签证贴士。
+                        随时询问当地交通、路线顺路度、美食推荐或行前贴士。
                       </p>
+
+                      <div className="mt-4 w-full flex flex-col gap-1.5">
+                        {QUICK_QUESTIONS.map(q => (
+                          <button
+                            key={q}
+                            type="button"
+                            disabled={!aiEnabled}
+                            onClick={() => handleSendChat(q)}
+                            className="shadow-xs w-full cursor-pointer border border-black/[0.04] rounded-full border-solid bg-surface px-3.5 py-2 text-left text-xs text-ink font-medium transition disabled:cursor-not-allowed hover:bg-soft/70 disabled:opacity-50"
+                          >
+                            {q}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )
                 : messages.map(m => (
@@ -273,8 +370,8 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
                       key={m.id}
                       className={`max-w-86% whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                         m.role === 'user'
-                          ? 'self-end rounded-br-sm bg-obsidian text-white'
-                          : 'self-start rounded-bl-sm bg-surface text-ink shadow-[0_2px_10px_rgba(17,17,17,0.04)]'
+                          ? 'self-end bg-obsidian text-white shadow-sm'
+                          : 'self-start bg-surface text-ink shadow-[0_4px_14px_-6px_rgba(20,21,24,0.08)]'
                       }`}
                     >
                       {m.content}
@@ -282,37 +379,48 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
                   ))}
             </div>
 
-            {/* Shot 1 & Shot 3 Pill Prompt Bar with Circular Black ↑ Button */}
-            <div className="flex items-center gap-2 rounded-full bg-surface py-1.5 pl-4 pr-1.5 shadow-[0_4px_20px_rgba(17,17,17,0.06)]">
-              <input
-                type="text"
-                value={chatInput}
-                onChange={e => setChatInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    handleSendChat()
-                  }
-                }}
-                placeholder="输入你的旅行问题..."
-                disabled={!aiEnabled}
-                className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-subtle"
-              />
-              <button
-                type="button"
-                disabled={loading || !aiEnabled || !chatInput.trim()}
-                onClick={handleSendChat}
-                aria-label="发送消息"
-                className="h-9 w-9 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-obsidian text-white transition hover:bg-obsidian-hover disabled:opacity-35"
-              >
-                <ArrowUp className="h-4 w-4" />
-              </button>
+            <div className="tm-ai-shell">
+              <div className="tm-ai-inner gap-2 p-1.5 pl-4">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={e => setChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleSendChat()
+                    }
+                  }}
+                  placeholder="输入你的旅行问题..."
+                  disabled={!aiEnabled}
+                  className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-subtle"
+                />
+                <button
+                  type="button"
+                  disabled={loading || !aiEnabled || !chatInput.trim()}
+                  onClick={() => handleSendChat()}
+                  aria-label="发送消息"
+                  className="h-8.5 w-8.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-obsidian text-white transition hover:bg-obsidian-hover disabled:opacity-35"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {error && <Alert type="error" showIcon message={error} className="!rounded-2xl" />}
-        {successMsg && <Alert type="success" showIcon message={successMsg} className="!rounded-2xl" />}
+        {error && (
+          <div className="flex items-start gap-2 border border-[#FECACA] rounded-2xl border-solid bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        {successMsg && (
+          <div className="flex items-start gap-2 border border-[#BBF7D0] rounded-2xl border-solid bg-[#F0FDF4] px-3.5 py-2.5 text-xs text-[#15803D]">
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+        )}
       </div>
     </Drawer>
   )
