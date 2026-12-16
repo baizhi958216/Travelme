@@ -1,7 +1,6 @@
 import type { ChecklistCategory, ItineraryItemDTO, PlaceSearchResultDTO, TripDetailDTO, UserPublic } from '@travelme/shared'
 import type { ItineraryViewMode } from './ItineraryTab'
 import { getTripDayCount } from '@travelme/shared'
-import { App as AntdApp } from 'antd'
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +10,7 @@ import {
   Globe2,
   Image as ImageIcon,
   MapPin,
+  Pencil,
   Share2,
   Sparkles,
   Upload,
@@ -23,16 +23,19 @@ import { useTripSync } from '../../hooks/useTripSync'
 import { api } from '../../lib/api'
 import { COVER_THEMES, getTripCountdownText } from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
+import { useFeedback } from '../ui/Feedback'
 import { ImageCropModal } from '../ui/ImageCropModal'
 import { SheetModal } from '../ui/SheetModal'
 import { UserAvatar } from '../ui/UserAvatar'
 import { AiDrawer } from './AiDrawer'
 import { ChecklistTab } from './ChecklistTab'
 import { CollabTab } from './CollabTab'
+import { EditTripModal } from './EditTripModal'
 import { ExpenseModal } from './ExpenseModal'
 import { ExpensesTab } from './ExpensesTab'
 import { ItemModal } from './ItemModal'
 import { ItineraryTab } from './ItineraryTab'
+import { ShareTripModal } from './ShareTripModal'
 
 interface TripWorkspaceProps {
   tripId: string
@@ -50,7 +53,7 @@ const WORKSPACE_TABS = [
 ]
 
 export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
-  const { message, modal } = AntdApp.useApp()
+  const { message, modal } = useFeedback()
   const [trip, setTrip] = useState<TripDetailDTO | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<WorkspaceTab>('itinerary')
@@ -63,6 +66,8 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
   const [showExpenseModal, setShowExpenseModal] = useState(false)
   const [showAiDrawer, setShowAiDrawer] = useState(false)
   const [showCoverModal, setShowCoverModal] = useState(false)
+  const [showEditTripModal, setShowEditTripModal] = useState(false)
+  const [showShareModal, setShowShareModal] = useState(false)
   const [coverInput, setCoverInput] = useState('')
   const [savingCover, setSavingCover] = useState(false)
   const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null)
@@ -435,7 +440,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
       title: '确认删除整个行程？',
       content: '删除后行程路书、旅行账单与出行清单将无法恢复。',
       okText: '确认删除',
-      okType: 'danger',
+      okDanger: true,
       cancelText: '取消',
       onOk: async () => {
         await api.deleteTrip(trip.id)
@@ -586,10 +591,22 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                       <Sparkles className="h-3.5 w-3.5 text-skyaccent" />
                       <span>AI 规划</span>
                     </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => setShowEditTripModal(true)}
+                        title="编辑行程信息"
+                        aria-label="编辑行程信息"
+                        className="h-8.5 w-8.5 d-icon-btn"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => handleCopy(trip.inviteCode, '邀请码')}
-                      title="复制邀请码"
+                      onClick={() => setShowShareModal(true)}
+                      title="分享行程海报与邀请码"
+                      aria-label="分享行程"
                       className="h-8.5 w-8.5 d-icon-btn"
                     >
                       <Share2 className="h-3.5 w-3.5" />
@@ -649,24 +666,35 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
 
                     <div className="flex items-center gap-2">
                       {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCoverInput(trip.coverUrl || '')
-                            setShowCoverModal(true)
-                          }}
-                          title="自定义封面图"
-                          aria-label="自定义封面图"
-                          className="h-9 w-9 d-glass-btn"
-                        >
-                          <ImageIcon className="h-4 w-4" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setShowEditTripModal(true)}
+                            title="编辑行程信息"
+                            aria-label="编辑行程信息"
+                            className="h-9 w-9 d-glass-btn"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoverInput(trip.coverUrl || '')
+                              setShowCoverModal(true)
+                            }}
+                            title="自定义封面图"
+                            aria-label="自定义封面图"
+                            className="h-9 w-9 d-glass-btn"
+                          >
+                            <ImageIcon className="h-4 w-4" />
+                          </button>
+                        </>
                       )}
                       <button
                         type="button"
-                        onClick={() => handleCopy(trip.inviteCode, '邀请码')}
-                        title="复制邀请码"
-                        aria-label="复制邀请码"
+                        onClick={() => setShowShareModal(true)}
+                        title="分享行程海报与邀请码"
+                        aria-label="分享行程"
                         className="h-9 w-9 d-glass-btn"
                       >
                         <Share2 className="h-4 w-4" />
@@ -837,6 +865,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                   presence={presence}
                   copiedText={copiedText}
                   onCopy={handleCopy}
+                  onOpenShare={() => setShowShareModal(true)}
                   onDeleteTrip={handleDeleteTrip}
                 />
               )}
@@ -862,9 +891,9 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                       setItineraryView('overview')
                   }}
                   aria-label={item.fullLabel}
-                  className={`h-11 flex cursor-pointer items-center justify-center gap-1.5 border-0 rounded-full text-xs font-semibold transition-all ${
+                  className={`tm-dock-item h-11 flex cursor-pointer items-center justify-center gap-1.5 border-0 rounded-full text-xs font-semibold transition-all ${
                     active
-                      ? 'bg-white px-4 text-ink shadow-sm'
+                      ? 'is-active bg-white px-4 text-ink shadow-sm'
                       : 'w-11 bg-transparent text-white/70 hover:text-white'
                   }`}
                 >
@@ -917,6 +946,27 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
             })
             message.success(`行程助手已同步 ${items.length} 项安排`)
           }}
+        />
+      )}
+      {showEditTripModal && (
+        <EditTripModal
+          trip={trip}
+          onClose={() => setShowEditTripModal(false)}
+          onUpdated={(updated) => {
+            setTrip(prev => prev ? { ...prev, ...updated } : prev)
+            setShowEditTripModal(false)
+            message.success('行程信息已更新')
+          }}
+        />
+      )}
+      {showShareModal && (
+        <ShareTripModal
+          trip={trip}
+          user={user}
+          coverPhotoUrl={hasCoverPhoto ? photoUrl : undefined}
+          copiedText={copiedText}
+          onCopy={handleCopy}
+          onClose={() => setShowShareModal(false)}
         />
       )}
       {showCoverModal && (
