@@ -41,6 +41,7 @@ interface TripListViewProps {
   onSelectTrip: (tripId: string) => void
   onLogout: () => void
   initialJoinCode?: string
+  onJoinCodeConsumed?: () => void
 }
 
 type HomeTab = 'trips' | 'explore' | 'profile'
@@ -57,7 +58,7 @@ function getTodayLabel(): string {
   return `${now.getMonth() + 1}月${now.getDate()}日 · ${weekdays[now.getDay()]}`
 }
 
-export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initialJoinCode }: TripListViewProps) {
+export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initialJoinCode, onJoinCodeConsumed }: TripListViewProps) {
   const [trips, setTrips] = useState<TripDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState(false)
@@ -309,7 +310,7 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder={activeTab === 'trips' ? '搜索目的地或行程...' : '搜索灵感目的地...'}
-                    className="h-11 w-full border border-black/[0.05] rounded-full bg-surface pl-10.5 pr-9 text-sm text-ink shadow-[0_4px_18px_-8px_rgba(20,21,24,0.08)] outline-none transition focus:border-ink/30 placeholder:text-subtle"
+                    className="tm-glass-input h-11 w-full border border-black/[0.05] rounded-full bg-surface pl-10.5 pr-9 text-sm text-ink shadow-[0_4px_18px_-8px_rgba(20,21,24,0.08)] outline-none transition focus:border-ink/30 placeholder:text-subtle"
                   />
                   {searchQuery && (
                     <button
@@ -610,9 +611,9 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
             type="button"
             onClick={() => setActiveTab('trips')}
             aria-label="我的行程"
-            className={`h-11 flex cursor-pointer items-center justify-center gap-2 border-0 rounded-full text-xs font-semibold transition-all ${
+            className={`tm-dock-item h-11 flex cursor-pointer items-center justify-center gap-2 border-0 rounded-full text-xs font-semibold transition-all ${
               activeTab === 'trips'
-                ? 'bg-white px-4 text-ink shadow-sm'
+                ? 'is-active bg-white px-4 text-ink shadow-sm'
                 : 'w-11 bg-transparent text-white/70 hover:text-white'
             }`}
           >
@@ -624,9 +625,9 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
             type="button"
             onClick={() => setActiveTab('explore')}
             aria-label="目的地灵感"
-            className={`h-11 flex cursor-pointer items-center justify-center gap-2 border-0 rounded-full text-xs font-semibold transition-all ${
+            className={`tm-dock-item h-11 flex cursor-pointer items-center justify-center gap-2 border-0 rounded-full text-xs font-semibold transition-all ${
               activeTab === 'explore'
-                ? 'bg-white px-4 text-ink shadow-sm'
+                ? 'is-active bg-white px-4 text-ink shadow-sm'
                 : 'w-11 bg-transparent text-white/70 hover:text-white'
             }`}
           >
@@ -638,9 +639,9 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
             type="button"
             onClick={() => setActiveTab('profile')}
             aria-label="个人资料"
-            className={`h-11 flex cursor-pointer items-center justify-center gap-2 border-0 rounded-full text-xs font-semibold transition-all ${
+            className={`tm-dock-item h-11 flex cursor-pointer items-center justify-center gap-2 border-0 rounded-full text-xs font-semibold transition-all ${
               activeTab === 'profile'
-                ? 'bg-white px-4 text-ink shadow-sm'
+                ? 'is-active bg-white px-4 text-ink shadow-sm'
                 : 'w-11 bg-transparent text-white/70 hover:text-white'
             }`}
           >
@@ -652,7 +653,7 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
             type="button"
             onClick={() => openCreateWithPreset(undefined)}
             aria-label="新建行程"
-            className="h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-skyaccent text-white shadow-[0_4px_14px_-2px_rgba(14,165,233,0.55)] transition-all active:scale-95"
+            className="tm-dock-fab h-11 w-11 flex cursor-pointer items-center justify-center border-0 rounded-full bg-skyaccent text-white shadow-[0_4px_14px_-2px_rgba(14,165,233,0.55)] transition-all active:scale-95"
           >
             <Plus className="h-5 w-5" />
           </button>
@@ -677,9 +678,16 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
       {showJoin && (
         <JoinTripModal
           initialCode={initialJoinCode}
-          onClose={() => setShowJoin(false)}
+          isAuthenticated
+          onClose={() => {
+            setShowJoin(false)
+            if (initialJoinCode)
+              onJoinCodeConsumed?.()
+          }}
           onJoined={(tripId) => {
             setShowJoin(false)
+            if (initialJoinCode)
+              onJoinCodeConsumed?.()
             onSelectTrip(tripId)
           }}
         />

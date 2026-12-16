@@ -11,6 +11,7 @@ import type {
   TransitMode,
   TripDetailDTO,
   TripDTO,
+  TripInvitePreviewDTO,
   UserPublic,
 } from '@travelme/shared'
 
@@ -71,6 +72,12 @@ export function getOAuthStartUrl(
   const base = API_BASE || (isTauri ? 'https://travelme.azhi.moe' : '')
   const redirect = customRedirect || `${window.location.origin}${window.location.pathname}`
   return `${base}/api/auth/oauth/${provider}/start?redirect=${encodeURIComponent(redirect)}`
+}
+
+export function getShareUrl(inviteCode: string): string {
+  const isTauri = isTauriRuntime()
+  const base = (isTauri ? (API_BASE || 'https://travelme.azhi.moe') : window.location.origin).replace(/\/$/, '')
+  return `${base}/?join=${encodeURIComponent(inviteCode.trim().toUpperCase())}`
 }
 
 export function getWsUrl(tripId: string): string {
@@ -151,6 +158,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     })
+  },
+  getTripInvitePreview(inviteCode: string) {
+    return request<{ preview: TripInvitePreviewDTO }>(`/api/trips/invite/${encodeURIComponent(inviteCode.trim().toUpperCase())}`)
   },
   joinTrip(inviteCode: string) {
     return request<{ trip: TripDTO }>('/api/trips/join', {

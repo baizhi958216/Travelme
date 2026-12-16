@@ -1,5 +1,6 @@
 import type { PresenceUser, TripDetailDTO, UserPublic } from '@travelme/shared'
-import { Check, Copy, Link2, Trash2 } from 'lucide-react'
+import { Check, Copy, Link2, QrCode, Trash2 } from 'lucide-react'
+import { getShareUrl } from '../../lib/api'
 import { UserAvatar } from '../ui/UserAvatar'
 
 interface CollabTabProps {
@@ -8,11 +9,12 @@ interface CollabTabProps {
   presence: PresenceUser[]
   copiedText: string
   onCopy: (text: string, label: string) => void
+  onOpenShare: () => void
   onDeleteTrip: () => void
 }
 
-export function CollabTab({ trip, user, presence, copiedText, onCopy, onDeleteTrip }: CollabTabProps) {
-  const shareUrl = `${window.location.origin}/?join=${trip.inviteCode}`
+export function CollabTab({ trip, user, presence, copiedText, onCopy, onOpenShare, onDeleteTrip }: CollabTabProps) {
+  const shareUrl = getShareUrl(trip.inviteCode)
 
   return (
     <div className="flex flex-col gap-5">
@@ -24,7 +26,7 @@ export function CollabTab({ trip, user, presence, copiedText, onCopy, onDeleteTr
             {trip.inviteCode}
           </div>
           <p className="mb-0 mt-1.5 text-xs text-muted">
-            分享邀请码或链接给朋友，加入后即可共同编辑日程与分摊账单。
+            生成带二维码与邀请码的行程海报，或直接复制链接与邀请码发送给朋友。
           </p>
         </div>
 
@@ -40,10 +42,18 @@ export function CollabTab({ trip, user, presence, copiedText, onCopy, onDeleteTr
           <button
             type="button"
             onClick={() => onCopy(shareUrl, '邀请链接')}
-            className="h-9.5 d-btn-black px-4 text-xs font-semibold"
+            className="h-9.5 d-btn-white px-3.5 text-xs"
           >
             {copiedText === '邀请链接' ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-            <span>{copiedText === '邀请链接' ? '已复制链接' : '复制邀请链接'}</span>
+            <span>{copiedText === '邀请链接' ? '已复制链接' : '复制链接'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenShare}
+            className="h-9.5 d-btn-black px-4 text-xs font-semibold"
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            <span>生成邀请海报</span>
           </button>
         </div>
       </div>
