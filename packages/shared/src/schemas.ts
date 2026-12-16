@@ -276,6 +276,33 @@ export interface ChecklistItemDTO {
   updatedAt: string
 }
 
+export interface TripInviteHighlightDTO {
+  dayIndex: number
+  title: string
+  category: ActivityCategory
+}
+
+export interface TripInvitePreviewDTO {
+  tripId: string
+  title: string
+  destination: string
+  countryCode: string
+  scope: TripScope
+  startDate: string
+  endDate: string
+  coverTheme: string
+  coverUrl: string
+  inviteCode: string
+  notes: string
+  totalDays: number
+  itemCount: number
+  memberCount: number
+  highlights: TripInviteHighlightDTO[]
+  host: TripMemberPreviewDTO | null
+  memberPreviews: TripMemberPreviewDTO[]
+  isMember?: boolean
+}
+
 export interface TripDetailDTO extends TripDTO {
   members: TripMemberDTO[]
   items: ItineraryItemDTO[]

@@ -17,7 +17,7 @@ import { expenseRoutes } from './routes/expenses.js'
 import { itemRoutes } from './routes/items.js'
 import { mapRoutes } from './routes/map.js'
 import { mediaRoutes } from './routes/media.js'
-import { tripRoutes } from './routes/trips.js'
+import { tripPublicRoutes, tripRoutes } from './routes/trips.js'
 import { collabHub } from './ws.js'
 
 const app = new Hono<AppEnv>()
@@ -38,6 +38,7 @@ app.route('/api/auth', authRoutes)
 app.route('/api/ai', aiPublicRoutes)
 app.route('/api/map', mapRoutes)
 app.route('/api/media', mediaRoutes)
+app.route('/api/trips', tripPublicRoutes)
 app.route('/api/trips', tripRoutes)
 app.route('/api/trips/:id/items', itemRoutes)
 app.route('/api/trips/:id/expenses', expenseRoutes)

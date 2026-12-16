@@ -1,15 +1,107 @@
-import type { MemberRole, TripDetailDTO, TripMemberDTO, TripMemberPreviewDTO } from '@travelme/shared'
+import type { ActivityCategory, MemberRole, TripDetailDTO, TripInvitePreviewDTO, TripMemberDTO, TripMemberPreviewDTO, TripScope } from '@travelme/shared'
 import type { AppEnv } from '../types.js'
-import { CreateTripSchema, JoinTripSchema, UpdateTripSchema } from '@travelme/shared'
+import { CreateTripSchema, getTripDayCount, JoinTripSchema, UpdateTripSchema } from '@travelme/shared'
 import { asc, desc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
-import { generateInviteCode } from '../auth.js'
+import { generateInviteCode, verifyUserToken } from '../auth.js'
 import { db } from '../db/index.js'
 import { checklists, expenses, itineraryItems, tripMembers, trips, users } from '../db/schema.js'
 import { resolveDestinationPhoto } from '../lib/destination.js'
 import { toChecklistDTO, toExpenseDTO, toItemDTO, toTripDTO } from '../lib/mappers.js'
 import { canEditRole, getTripRole, requireAuth } from '../middleware/auth.js'
 import { collabHub } from '../ws.js'
+
+export const tripPublicRoutes = new Hono<AppEnv>()
+
+tripPublicRoutes.get('/invite/:code', async (c) => {
+  const rawCode = (c.req.param('code') || '').trim().toUpperCase()
+  if (rawCode.length < 4 || rawCode.length > 32)
+    return c.json({ error: '请输入有效的邀请码' }, 400)
+
+  const [trip] = await db.select().from(trips).where(eq(trips.inviteCode, rawCode)).limit(1)
+  if (!trip)
+    return c.json({ error: '邀请码无效或行程不存在' }, 404)
+
+  const [memberRows, itemRows] = await Promise.all([
+    db
+      .select({
+        userId: tripMembers.userId,
+        role: tripMembers.role,
+        id: users.id,
+        name: users.name,
+        avatarColor: users.avatarColor,
+        avatarUrl: users.avatarUrl,
+      })
+      .from(tripMembers)
+      .innerJoin(users, eq(tripMembers.userId, users.id))
+      .where(eq(tripMembers.tripId, trip.id))
+      .orderBy(asc(tripMembers.joinedAt)),
+    db
+      .select({
+        dayIndex: itineraryItems.dayIndex,
+        title: itineraryItems.title,
+        category: itineraryItems.category,
+      })
+      .from(itineraryItems)
+      .where(eq(itineraryItems.tripId, trip.id))
+      .orderBy(asc(itineraryItems.dayIndex), asc(itineraryItems.sortOrder), asc(itineraryItems.startTime)),
+  ])
+
+  let isMember: boolean | undefined
+  const authHeader = c.req.header('Authorization') || ''
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim()
+    if (token) {
+      const user = await verifyUserToken(token)
+      if (user)
+        isMember = memberRows.some(m => m.userId === user.id)
+    }
+  }
+
+  const hostRow = memberRows.find(m => m.userId === trip.createdBy)
+    ?? memberRows.find(m => m.role === 'owner')
+    ?? memberRows[0]
+    ?? null
+
+  const preview: TripInvitePreviewDTO = {
+    tripId: trip.id,
+    title: trip.title,
+    destination: trip.destination,
+    countryCode: trip.countryCode,
+    scope: (trip.scope === 'international' ? 'international' : 'domestic') as TripScope,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+    coverTheme: trip.coverTheme,
+    coverUrl: trip.coverUrl,
+    inviteCode: trip.inviteCode,
+    notes: trip.notes,
+    totalDays: getTripDayCount(trip.startDate, trip.endDate),
+    itemCount: itemRows.length,
+    memberCount: memberRows.length,
+    highlights: itemRows.slice(0, 5).map(item => ({
+      dayIndex: item.dayIndex,
+      title: item.title,
+      category: item.category as ActivityCategory,
+    })),
+    host: hostRow
+      ? {
+          id: hostRow.id,
+          name: hostRow.name,
+          avatarColor: hostRow.avatarColor,
+          avatarUrl: hostRow.avatarUrl || '',
+        }
+      : null,
+    memberPreviews: memberRows.slice(0, 5).map(m => ({
+      id: m.id,
+      name: m.name,
+      avatarColor: m.avatarColor,
+      avatarUrl: m.avatarUrl || '',
+    })),
+    ...(isMember !== undefined ? { isMember } : {}),
+  }
+
+  return c.json({ preview })
+})
 
 export const tripRoutes = new Hono<AppEnv>()
 
