@@ -1,5 +1,4 @@
 import type { ItineraryItemDTO } from '@travelme/shared'
-import { Drawer } from 'antd'
 import {
   AlertCircle,
   ArrowUp,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
+import { Drawer } from '../ui/Drawer'
 
 interface AiDrawerProps {
   tripId: string
@@ -155,15 +155,14 @@ export function AiDrawer({ tripId, destination, onClose, onItemsAdded }: AiDrawe
             <Sparkles className="h-4.5 w-4.5" />
           </span>
           <div className="min-w-0">
-            <div className="text-[17px] text-ink font-semibold leading-tight font-serif">AI 行程助手</div>
+            <div className="text-[17px] text-ink font-semibold leading-tight tracking-[-0.015em]">AI 行程助手</div>
             <div className="mt-0.5 truncate text-xs text-muted font-normal">{destination}</div>
           </div>
         </div>
       )}
       placement="right"
-      size="default"
+      width={400}
       onClose={onClose}
-      destroyOnHidden
     >
       <div className="h-full flex flex-col gap-5">
         {!aiEnabled && (

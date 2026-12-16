@@ -1,11 +1,11 @@
 import type { TripScope } from '@travelme/shared'
 import type { Dayjs } from 'dayjs'
 import { CURRENCIES, DESTINATION_PRESETS } from '@travelme/shared'
-import { DatePicker, Select } from 'antd'
 import dayjs from 'dayjs'
 import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
+import { AppSelect } from '../ui/Controls'
 import { SheetModal } from '../ui/SheetModal'
 
 interface CreateTripModalProps {
@@ -205,25 +205,40 @@ export function CreateTripModal({ initialPresetName, onClose, onCreated }: Creat
               {' 天'}
             </span>
           </div>
-          <DatePicker.RangePicker
-            value={dates}
-            allowClear={false}
-            onChange={(vals) => {
-              if (vals && vals[0] && vals[1])
-                setDates([vals[0], vals[1]])
-            }}
-            className="h-10 w-full"
-          />
+          <div className="grid grid-cols-2 gap-2.5">
+            <input
+              type="date"
+              value={dates[0].format('YYYY-MM-DD')}
+              onChange={(e) => {
+                if (!e.target.value)
+                  return
+                const nextStart = dayjs(e.target.value)
+                setDates([nextStart, dates[1].isBefore(nextStart) ? nextStart : dates[1]])
+              }}
+              className="tm-glass-input h-10 w-full border border-border rounded-[14px] bg-surface px-3 text-sm text-ink font-medium tabular-nums outline-none focus:border-obsidian"
+            />
+            <input
+              type="date"
+              min={dates[0].format('YYYY-MM-DD')}
+              value={dates[1].format('YYYY-MM-DD')}
+              onChange={(e) => {
+                if (!e.target.value)
+                  return
+                const nextEnd = dayjs(e.target.value)
+                setDates([dates[0], nextEnd.isBefore(dates[0]) ? dates[0] : nextEnd])
+              }}
+              className="tm-glass-input h-10 w-full border border-border rounded-[14px] bg-surface px-3 text-sm text-ink font-medium tabular-nums outline-none focus:border-obsidian"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">记账币种</label>
-            <Select
+            <AppSelect
               value={baseCurrency}
               onChange={setBaseCurrency}
               showSearch
-              optionFilterProp="label"
               className="h-10 w-full"
               options={CURRENCIES.map(c => ({
                 value: c.code,

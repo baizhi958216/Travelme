@@ -1,9 +1,9 @@
 import type { TripDetailDTO, UserPublic } from '@travelme/shared'
 import { calculateSettlements } from '@travelme/shared'
-import { Popconfirm } from 'antd'
 import { ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { ACTIVITY_META, formatMoney } from '../../lib/constants'
+import { AppPopconfirm } from '../ui/Popover'
 import { UserAvatar } from '../ui/UserAvatar'
 
 interface ExpensesTabProps {
@@ -185,11 +185,11 @@ export function ExpensesTab({ trip, memberMap, onAdd, onDelete }: ExpensesTabPro
                             </div>
                           )}
                         </div>
-                        <Popconfirm
+                        <AppPopconfirm
                           title="确认删除这条消费记录？"
                           okText="删除"
                           cancelText="取消"
-                          okButtonProps={{ danger: true }}
+                          danger
                           onConfirm={() => onDelete(exp.id)}
                         >
                           <button
@@ -199,7 +199,7 @@ export function ExpensesTab({ trip, memberMap, onAdd, onDelete }: ExpensesTabPro
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        </Popconfirm>
+                        </AppPopconfirm>
                       </div>
                     </div>
                   )

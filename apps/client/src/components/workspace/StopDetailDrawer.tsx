@@ -1,6 +1,5 @@
 import type { ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode, TripDetailDTO } from '@travelme/shared'
 import { buildMapUrl, getDateForDayIndex, getTripDayCount } from '@travelme/shared'
-import { Drawer } from 'antd'
 import {
   ArrowDown,
   ArrowRightLeft,
@@ -28,6 +27,7 @@ import {
   getDayColor,
   TRANSIT_META,
 } from '../../lib/constants'
+import { Drawer } from '../ui/Drawer'
 import { PlaceSearchInput } from './PlaceSearchInput'
 
 interface StopDetailDrawerProps {
@@ -174,12 +174,7 @@ export function StopDetailDrawer({
       width={isMobile ? undefined : 440}
       height={isMobile ? '84dvh' : undefined}
       closable={false}
-      styles={{
-        wrapper: isMobile
-          ? { borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }
-          : undefined,
-        body: { padding: 0, display: 'flex', flexDirection: 'column', background: '#F4F5F7' },
-      }}
+      bodyClassName="bg-[#F4F5F7] p-0"
     >
       {/* Sticky Drawer Header */}
       <div className="flex items-start justify-between gap-3 border-b border-border/70 bg-surface px-5 pb-4 pt-4">

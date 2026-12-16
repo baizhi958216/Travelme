@@ -1,10 +1,10 @@
 import type { UserPublic } from '@travelme/shared'
-import { Alert, Form, Input } from 'antd'
-import { ArrowRight, Compass, Lock, Mail, Sparkles, User } from 'lucide-react'
+import { AlertCircle, ArrowRight, Compass, Lock, Mail, Sparkles, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, getOAuthStartUrl, isTauriRuntime, setToken } from '../../lib/api'
 import { AUTH_HERO_PHOTO } from '../../lib/constants'
 import { AppleIcon, GithubIcon, GoogleIcon } from '../ui/BrandIcons'
+import { AppInput, AppPasswordInput } from '../ui/Controls'
 
 interface AuthViewProps {
   onSuccess: (user: UserPublic) => void
@@ -21,7 +21,9 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [error, setError] = useState(initialError)
   const [loading, setLoading] = useState(false)
-  const [form] = Form.useForm<AuthFormValues>()
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [providers, setProviders] = useState<Record<'apple' | 'google' | 'github', boolean>>({
     apple: false,
     google: true,
@@ -33,6 +35,23 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
       .then(res => setProviders(res.providers))
       .catch(() => {})
   }, [])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (mode === 'register' && !name.trim()) {
+      setError('请输入昵称')
+      return
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/.test(email.trim())) {
+      setError('请输入正确的邮箱格式')
+      return
+    }
+    if (password.length < 6) {
+      setError('密码至少 6 位')
+      return
+    }
+    await handleFinish({ email: email.trim(), password, name: name.trim() })
+  }
 
   async function handleFinish(values: AuthFormValues) {
     setError('')
@@ -176,10 +195,10 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
           </div>
 
           {/* Sliding Pill Segmented Switch */}
-          <div className="relative grid grid-cols-2 mb-6 rounded-full bg-soft p-1">
+          <div className="tm-segmented relative grid grid-cols-2 mb-6 rounded-full bg-soft p-1">
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-surface shadow-[0_2px_10px_-3px_rgba(20,21,24,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`tm-segmented-thumb pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-surface shadow-[0_2px_10px_-3px_rgba(20,21,24,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 mode === 'register' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -210,56 +229,50 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
           </div>
 
           {error && (
-            <Alert type="error" showIcon message={error} className="mb-5 !rounded-2xl" />
+            <div role="alert" className="mb-5 flex items-center gap-2 border border-[#FECACA] rounded-2xl bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#DC2626] font-medium">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
           )}
 
-          <Form
-            form={form}
-            layout="vertical"
-            requiredMark={false}
-            onFinish={handleFinish}
-            size="large"
-          >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {mode === 'register' && (
-              <Form.Item
-                label="昵称"
-                name="name"
-                rules={[{ required: true, message: '请输入昵称' }]}
-              >
-                <Input
-                  prefix={<User className="mr-1 h-4 w-4 text-subtle" />}
+              <div>
+                <label className="mb-1.5 block text-xs text-ink font-medium">昵称</label>
+                <AppInput
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  prefix={<User className="h-4 w-4" />}
                   placeholder="怎么称呼你？例如：林深"
+                  wrapperClassName="h-12"
                 />
-              </Form.Item>
+              </div>
             )}
 
-            <Form.Item
-              label="邮箱"
-              name="email"
-              rules={[
-                { required: true, message: '请输入邮箱地址' },
-                { type: 'email', message: '请输入正确的邮箱格式' },
-              ]}
-            >
-              <Input
-                prefix={<Mail className="mr-1 h-4 w-4 text-subtle" />}
+            <div>
+              <label className="mb-1.5 block text-xs text-ink font-medium">邮箱</label>
+              <AppInput
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                prefix={<Mail className="h-4 w-4" />}
                 placeholder="you@example.com"
+                wrapperClassName="h-12"
               />
-            </Form.Item>
+            </div>
 
-            <Form.Item
-              label="密码"
-              name="password"
-              rules={[
-                { required: true, message: '请输入密码' },
-                { min: 6, message: '密码至少 6 位' },
-              ]}
-            >
-              <Input.Password
-                prefix={<Lock className="mr-1 h-4 w-4 text-subtle" />}
+            <div>
+              <label className="mb-1.5 block text-xs text-ink font-medium">密码</label>
+              <AppPasswordInput
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                prefix={<Lock className="h-4 w-4" />}
                 placeholder="至少 6 位字符"
+                wrapperClassName="h-12"
               />
-            </Form.Item>
+            </div>
 
             <button
               type="submit"
@@ -269,7 +282,7 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               <span>{loading ? '正在处理...' : mode === 'login' ? '立即启程' : '创建账号'}</span>
               {!loading && <ArrowRight className="h-4 w-4" />}
             </button>
-          </Form>
+          </form>
 
           {hasOAuth && (
             <div className="mt-7">

@@ -1,12 +1,11 @@
 import type { ActivityCategory, TripMemberDTO } from '@travelme/shared'
-import type { Dayjs } from 'dayjs'
 import { CURRENCIES, getExchangeRate } from '@travelme/shared'
-import { DatePicker, InputNumber, Select } from 'antd'
 import dayjs from 'dayjs'
 import { ArrowRightLeft, Check } from 'lucide-react'
 import { useState } from 'react'
 import { useExchangeRates } from '../../hooks/useExchangeRates'
 import { ACTIVITY_META, formatMoney } from '../../lib/constants'
+import { AppInputNumber, AppSelect } from '../ui/Controls'
 import { SheetModal } from '../ui/SheetModal'
 
 interface ExpenseModalProps {
@@ -24,7 +23,7 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
   const [category, setCategory] = useState<ActivityCategory>('food')
   const [paidBy, setPaidBy] = useState(currentUserId)
   const [splitIds, setSplitIds] = useState<string[]>(() => members.map(m => m.userId))
-  const [spentAt, setSpentAt] = useState<Dayjs>(() => dayjs())
+  const [spentAt, setSpentAt] = useState<string>(() => dayjs().format('YYYY-MM-DD'))
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const { ratesToCNY, source: rateSource } = useExchangeRates()
@@ -55,7 +54,7 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
         category,
         paidByUserId: paidBy,
         splitUserIds: splitIds.length > 0 ? splitIds : [paidBy],
-        spentAt: spentAt.format('YYYY-MM-DD'),
+        spentAt,
       })
       onClose()
     }
@@ -107,16 +106,15 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
         <div className="grid grid-cols-12 gap-3">
           <div className="col-span-7">
             <label className="mb-1.5 block text-xs text-ink font-medium">消费金额</label>
-            <InputNumber min={0.01} step={10} value={amount} onChange={setAmount} className="h-9.5 !w-full" placeholder="0.00" />
+            <AppInputNumber min={0.01} step={10} value={amount} onChange={setAmount} className="h-9.5 w-full" placeholder="0.00" />
           </div>
 
           <div className="col-span-5">
             <label className="mb-1.5 block text-xs text-ink font-medium">币种</label>
-            <Select
+            <AppSelect
               value={currency}
               onChange={setCurrency}
               showSearch
-              optionFilterProp="label"
               className="h-9.5 w-full"
               options={CURRENCIES.map(c => ({ value: c.code, label: `${c.code} ${c.name}` }))}
             />
@@ -151,7 +149,7 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">付款人</label>
-            <Select
+            <AppSelect
               value={paidBy}
               onChange={setPaidBy}
               className="h-9.5 w-full"
@@ -161,20 +159,20 @@ export function ExpenseModal({ baseCurrency, currentUserId, members, onClose, on
 
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">日期</label>
-            <DatePicker
+            <input
+              type="date"
               value={spentAt}
-              allowClear={false}
-              onChange={v => v && setSpentAt(v)}
-              className="h-9.5 w-full"
+              onChange={e => e.target.value && setSpentAt(e.target.value)}
+              className="tm-glass-input h-9.5 w-full border border-border rounded-[14px] bg-surface px-3 text-sm text-ink font-medium tabular-nums outline-none focus:border-obsidian"
             />
           </div>
         </div>
 
         <div>
           <label className="mb-1.5 block text-xs text-ink font-medium">消费分类</label>
-          <Select
+          <AppSelect
             value={category}
-            onChange={setCategory}
+            onChange={val => setCategory(val as ActivityCategory)}
             className="h-9.5 w-full"
             options={(Object.entries(ACTIVITY_META) as Array<[ActivityCategory, typeof ACTIVITY_META[ActivityCategory]]>).map(([k, v]) => ({
               value: k,

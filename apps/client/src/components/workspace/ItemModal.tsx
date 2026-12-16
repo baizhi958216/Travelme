@@ -1,9 +1,7 @@
 import type { ActivityCategory, ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode } from '@travelme/shared'
-import type { Dayjs } from 'dayjs'
-import { InputNumber, Select, TimePicker } from 'antd'
-import dayjs from 'dayjs'
 import { useState } from 'react'
 import { ACTIVITY_META, ACTIVITY_STATUS_META, ACTIVITY_STATUS_OPTIONS, TRANSIT_META } from '../../lib/constants'
+import { AppInputNumber, AppSelect } from '../ui/Controls'
 import { SheetModal } from '../ui/SheetModal'
 import { PlaceSearchInput } from './PlaceSearchInput'
 
@@ -35,12 +33,8 @@ export function ItemModal({
   const [category, setCategory] = useState<ActivityCategory>(editingItem?.category || 'sightseeing')
   const [status, setStatus] = useState<ActivityStatus>(editingItem?.status || 'none')
   const [title, setTitle] = useState(editingItem?.title || '')
-  const [startTime, setStartTime] = useState<Dayjs | null>(
-    () => (editingItem?.startTime ? dayjs(editingItem.startTime, 'HH:mm') : dayjs('10:00', 'HH:mm')),
-  )
-  const [endTime, setEndTime] = useState<Dayjs | null>(
-    () => (editingItem?.endTime ? dayjs(editingItem.endTime, 'HH:mm') : null),
-  )
+  const [startTime, setStartTime] = useState<string>(editingItem?.startTime || '10:00')
+  const [endTime, setEndTime] = useState<string>(editingItem?.endTime || '')
   const [locationName, setLocationName] = useState(editingItem?.locationName || '')
   const [address, setAddress] = useState(editingItem?.address || '')
   const [lat, setLat] = useState<number | null>(editingItem?.lat ?? null)
@@ -81,8 +75,8 @@ export function ItemModal({
           title: resolvedTitle,
           category,
           status,
-          startTime: startTime ? startTime.format('HH:mm') : '',
-          endTime: endTime ? endTime.format('HH:mm') : '',
+          startTime,
+          endTime,
           timezone,
           locationName: locationName.trim() || resolvedTitle,
           address: address.trim(),
@@ -137,9 +131,9 @@ export function ItemModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">类别</label>
-            <Select
+            <AppSelect
               value={category}
-              onChange={setCategory}
+              onChange={val => setCategory(val as ActivityCategory)}
               className="h-9.5 w-full"
               options={(Object.entries(ACTIVITY_META) as Array<[ActivityCategory, typeof ACTIVITY_META[ActivityCategory]]>).map(([k, v]) => ({
                 value: k,
@@ -150,9 +144,9 @@ export function ItemModal({
 
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">预订状态</label>
-            <Select
+            <AppSelect
               value={status}
-              onChange={setStatus}
+              onChange={val => setStatus(val as ActivityStatus)}
               className="h-9.5 w-full"
               options={ACTIVITY_STATUS_OPTIONS.map(st => ({
                 value: st,
@@ -199,11 +193,21 @@ export function ItemModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">开始时间</label>
-            <TimePicker format="HH:mm" value={startTime} onChange={setStartTime} className="h-9.5 w-full" placeholder="选择时间" />
+            <input
+              type="time"
+              value={startTime}
+              onChange={e => setStartTime(e.target.value)}
+              className="tm-glass-input h-9.5 w-full border border-border rounded-[14px] bg-surface px-3 text-sm text-ink font-medium tabular-nums outline-none focus:border-obsidian"
+            />
           </div>
           <div>
             <label className="mb-1.5 block text-xs text-ink font-medium">结束时间</label>
-            <TimePicker format="HH:mm" value={endTime} onChange={setEndTime} className="h-9.5 w-full" placeholder="选填" />
+            <input
+              type="time"
+              value={endTime}
+              onChange={e => setEndTime(e.target.value)}
+              className="tm-glass-input h-9.5 w-full border border-border rounded-[14px] bg-surface px-3 text-sm text-ink font-medium tabular-nums outline-none focus:border-obsidian"
+            />
           </div>
         </div>
 
@@ -268,13 +272,13 @@ export function ItemModal({
               {currency}
               )
             </label>
-            <InputNumber
+            <AppInputNumber
               min={0}
               step={10}
               value={costEstimate}
               onChange={setCostEstimate}
               placeholder="0"
-              className="h-9.5 !w-full"
+              className="h-9.5 w-full"
             />
           </div>
         </div>

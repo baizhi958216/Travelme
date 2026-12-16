@@ -1,6 +1,5 @@
 import type { TripDTO, UserPublic } from '@travelme/shared'
 import { getTripDayCount } from '@travelme/shared'
-import { App as AntdApp, Popconfirm } from 'antd'
 import {
   ArrowUpRight,
   Calendar,
@@ -19,7 +18,9 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { getTripCountdownText } from '../../lib/constants'
+import { useFeedback } from '../ui/Feedback'
 import { ImageCropModal } from '../ui/ImageCropModal'
+import { AppPopconfirm } from '../ui/Popover'
 import { UserAvatar } from '../ui/UserAvatar'
 
 interface ProfileViewProps {
@@ -48,7 +49,7 @@ export function ProfileView({
   onSelectTrip,
   onLogout,
 }: ProfileViewProps) {
-  const { message } = AntdApp.useApp()
+  const { message } = useFeedback()
   const [name, setName] = useState(user.name)
   const [avatarColor, setAvatarColor] = useState(user.avatarColor || '#0EA5E9')
   const [saving, setSaving] = useState(false)
@@ -206,18 +207,18 @@ export function ProfileView({
           </div>
 
           <div className="hidden items-center gap-2 sm:flex">
-            <Popconfirm
+            <AppPopconfirm
               title="确认退出当前账号？"
               okText="退出登录"
               cancelText="取消"
-              okButtonProps={{ danger: true }}
+              danger
               onConfirm={onLogout}
             >
               <button type="button" className="h-10 d-btn-white px-4 text-xs text-muted hover:text-[#DC2626]">
                 <LogOut className="h-3.5 w-3.5" />
                 <span>退出登录</span>
               </button>
-            </Popconfirm>
+            </AppPopconfirm>
           </div>
         </div>
 
@@ -431,11 +432,11 @@ export function ProfileView({
                 <Trash2 className="h-3.5 w-3.5 text-subtle" />
               </button>
 
-              <Popconfirm
+              <AppPopconfirm
                 title="确认退出当前账号？"
                 okText="退出登录"
                 cancelText="取消"
-                okButtonProps={{ danger: true }}
+                danger
                 onConfirm={onLogout}
               >
                 <button
@@ -449,7 +450,7 @@ export function ProfileView({
                     <div className="text-xs font-semibold">退出当前账号</div>
                   </div>
                 </button>
-              </Popconfirm>
+              </AppPopconfirm>
             </div>
           </section>
         </div>

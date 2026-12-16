@@ -1,7 +1,6 @@
 import type { ActivityStatus, ItineraryItemDTO, PlaceSearchResultDTO, TransitMode, TripDetailDTO } from '@travelme/shared'
-import type { MenuProps } from 'antd'
+import type { DropdownMenuItem } from '../ui/Popover'
 import { getDateForDayIndex, getTripDayCount } from '@travelme/shared'
-import { Dropdown } from 'antd'
 import dayjs from 'dayjs'
 import {
   ArrowLeft,
@@ -25,6 +24,7 @@ import {
   TRANSIT_META,
 } from '../../lib/constants'
 import { searchPlacesSmart } from '../../lib/googleMaps'
+import { AppDropdown } from '../ui/Popover'
 import { ItineraryMap } from './ItineraryMap'
 import { StopDetailDrawer } from './StopDetailDrawer'
 import { TripNotesModal } from './TripNotesModal'
@@ -356,6 +356,32 @@ export function ItineraryTab({
   const [detailItemId, setDetailItemId] = useState<string | null>(null)
   const [showNotesModal, setShowNotesModal] = useState(false)
   const [showMobileMap, setShowMobileMap] = useState(false)
+  const [closingMobileMap, setClosingMobileMap] = useState(false)
+  const prevViewModeRef = useRef<ItineraryViewMode>(viewMode)
+  const [slideDir, setSlideDir] = useState<'forward' | 'back'>('forward')
+
+  useEffect(() => {
+    const prev = prevViewModeRef.current
+    if (prev !== viewMode) {
+      if (viewMode === 'overview')
+        setSlideDir('back')
+      else if (prev === 'overview')
+        setSlideDir('forward')
+      else
+        setSlideDir(viewMode >= prev ? 'forward' : 'back')
+      prevViewModeRef.current = viewMode
+    }
+  }, [viewMode])
+
+  const closeMobileMap = useCallback(() => {
+    if (closingMobileMap)
+      return
+    setClosingMobileMap(true)
+    window.setTimeout(() => {
+      setShowMobileMap(false)
+      setClosingMobileMap(false)
+    }, 180)
+  }, [closingMobileMap])
 
   const dayCount = useMemo(
     () => getTripDayCount(trip.startDate, trip.endDate),
@@ -420,7 +446,7 @@ export function ItineraryTab({
   const activeDayColor = getDayColor(activeDayIdx)
   const activeDayCost = activeDayItems.reduce((sum, it) => sum + (it.costEstimate || 0), 0)
 
-  const dayPickerMenu: MenuProps['items'] = useMemo(() => {
+  const dayPickerMenu: DropdownMenuItem[] = useMemo(() => {
     return Array.from({ length: dayCount }, (_, idx) => {
       const d = getDateForDayIndex(trip.startDate, idx)
       const w = WEEKDAYS[dayjs(d).day()]
@@ -622,7 +648,7 @@ export function ItineraryTab({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <Dropdown menu={{ items: dayPickerMenu }} trigger={['click']} placement="bottom">
+          <AppDropdown items={dayPickerMenu}>
             <button
               type="button"
               className="inline-flex cursor-pointer items-center gap-1 border-0 rounded-full bg-transparent px-2 py-1 text-sm text-ink font-bold tabular-nums transition hover:bg-surface"
@@ -641,7 +667,7 @@ export function ItineraryTab({
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-subtle" />
             </button>
-          </Dropdown>
+          </AppDropdown>
 
           <button
             type="button"
@@ -879,7 +905,7 @@ export function ItineraryTab({
         <div
           key={`itinerary-view-${String(viewMode)}`}
           className={`min-w-0 lg:col-span-6 xl:col-span-6 ${
-            viewMode === 'overview' ? 'tm-slide-back' : 'tm-slide-forward'
+            slideDir === 'back' ? 'tm-slide-back' : 'tm-slide-forward'
           }`}
         >
           {viewMode === 'overview' ? renderOverviewList() : renderSingleDayWorkspace()}
@@ -901,11 +927,15 @@ export function ItineraryTab({
 
       {/* Mobile Full-Screen Map Sub-Page Overlay */}
       {showMobileMap && (
-        <div className="tm-sheet-enter fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden">
+        <div
+          className={`fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden ${
+            closingMobileMap ? 'tm-sheet-exit' : 'tm-sheet-enter'
+          }`}
+        >
           <div className="safe-top-bar flex items-center justify-between gap-2 border-b border-border/70 bg-surface px-4 pb-3">
             <button
               type="button"
-              onClick={() => setShowMobileMap(false)}
+              onClick={closeMobileMap}
               className="inline-flex cursor-pointer items-center gap-1.5 border-0 rounded-full bg-canvas px-3 py-1.5 text-xs text-ink font-semibold"
             >
               <ArrowLeft className="h-3.5 w-3.5" />

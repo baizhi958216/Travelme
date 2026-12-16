@@ -1,8 +1,8 @@
 import type { ChecklistCategory, ChecklistItemDTO } from '@travelme/shared'
-import { Input, Select } from 'antd'
 import { Check, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { CHECKLIST_META } from '../../lib/constants'
+import { AppInput, AppSelect } from '../ui/Controls'
 
 interface ChecklistTabProps {
   items: ChecklistItemDTO[]
@@ -59,27 +59,27 @@ export function ChecklistTab({ items, onAdd, onToggle, onDelete }: ChecklistTabP
       </div>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Select
+        <AppSelect
           value={category}
-          onChange={val => setCategory(val)}
-          className="h-9.5 sm:w-32"
+          onChange={val => setCategory(val as ChecklistCategory)}
+          className="h-10 sm:w-32"
           options={Object.entries(CHECKLIST_META).map(([k, v]) => ({
-            value: k,
+            value: k as ChecklistCategory,
             label: v.label,
           }))}
         />
-        <Input
+        <AppInput
           value={title}
           onChange={e => setTitle(e.target.value)}
           onPressEnter={handleSubmit}
           placeholder="添加要带的物品，例如：护照、充电宝、晴雨伞..."
-          className="h-9.5 flex-1"
+          wrapperClassName="h-10 flex-1"
         />
         <button
           type="button"
           disabled={adding || !title.trim()}
           onClick={handleSubmit}
-          className="h-9.5 d-btn-black shrink-0 px-4 text-xs font-semibold"
+          className="h-10 d-btn-black shrink-0 px-4 text-xs font-semibold"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>添加</span>
