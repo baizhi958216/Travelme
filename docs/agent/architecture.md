@@ -45,7 +45,7 @@ CI/CD 使用 GitHub Actions（`.github/workflows/ci.yml` 校验 PR，`.github/wo
 | `/api/ai/status` | `src/routes/ai.ts` (`aiPublicRoutes`) | 公开 | 返回 AI 是否启用及当前模型名 |
 | `/api/map/*` | `src/routes/map.ts` | `requireAuth` | 地点搜索（Nominatim + Photon）、OSRM 路线规划、实时汇率 (`/rates`)、动态目的地元数据 (`/destination-meta`) 与动态风景封面图 (`/destination-photo`) |
 | `/api/media/*` | `src/routes/media.ts` | `POST` 需鉴权 / `GET` 公开 | 上传裁剪后图片（base64 JPG/PNG/WebP，≤2MB，落库 `media` 表）并返回不可变缓存地址 `/api/media/:id` |
-| `/api/trips/*` | `src/routes/trips.ts` | `requireAuth` | 行程 CRUD（列表含真实 `memberPreviews` 预览）、通过邀请码加入、成员管理 |
+| `/api/trips/*` | `src/routes/trips.ts` | 部分公开 / `requireAuth` | `GET /invite/:code` 公开返回邀请预览（供扫码/链接弹窗展示，可选鉴权计算 `isMember`）；其余为行程 CRUD（列表含真实 `memberPreviews` 预览）、通过邀请码加入、成员管理 |
 | `/api/trips/:id/items/*` | `src/routes/items.ts` | `requireAuth` + 角色 | 日程项 CRUD、`/reorder` 批量重排 |
 | `/api/trips/:id/expenses/*` | `src/routes/expenses.ts` | `requireAuth` + 角色 | 费用 CRUD（含汇率换算与 AA 分摊） |
 | `/api/trips/:id/checklists/*` | `src/routes/checklists.ts` | `requireAuth` + 角色 | 清单 CRUD 与勾选状态切换 |
