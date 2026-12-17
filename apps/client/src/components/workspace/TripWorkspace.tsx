@@ -260,15 +260,15 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
     }
   }
 
-  async function handleUpdateTripNotes(notes: string) {
+  async function handleUpdateTripMemo(memo: string) {
     if (!trip)
       return
     try {
-      const res = await api.updateTrip(trip.id, { notes })
-      setTrip(prev => prev ? { ...prev, notes: res.trip.notes } : prev)
+      const res = await api.updateTrip(trip.id, { memo })
+      setTrip(prev => prev ? { ...prev, memo: res.trip.memo } : prev)
     }
     catch (err) {
-      message.error(err instanceof Error ? err.message : '保存路书备注失败')
+      message.error(err instanceof Error ? err.message : '保存行前备忘失败')
     }
   }
 
@@ -826,7 +826,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                   }}
                   onQuickAdd={handleQuickAddItem}
                   onPatchItem={handlePatchItem}
-                  onUpdateTripNotes={handleUpdateTripNotes}
+                  onUpdateTripMemo={handleUpdateTripMemo}
                   onBatchGeocode={handleBatchGeocode}
                   geocoding={geocoding}
                   onEdit={(item) => {

@@ -39,7 +39,7 @@ interface ItineraryTabProps {
   onAdd: (dayIndex: number) => void
   onQuickAdd: (dayIndex: number, title: string, sortOrder: number, place?: PlaceSearchResultDTO) => Promise<void>
   onPatchItem: (itemId: string, patch: Record<string, unknown>) => Promise<void>
-  onUpdateTripNotes: (notes: string) => Promise<void>
+  onUpdateTripMemo: (memo: string) => Promise<void>
   onBatchGeocode: (dayFilter: number | 'all') => Promise<void>
   geocoding: boolean
   onEdit: (item: ItineraryItemDTO) => void
@@ -343,7 +343,7 @@ export function ItineraryTab({
   onAdd,
   onQuickAdd,
   onPatchItem,
-  onUpdateTripNotes,
+  onUpdateTripMemo,
   onBatchGeocode,
   geocoding,
   onEdit,
@@ -430,14 +430,14 @@ export function ItineraryTab({
     setDetailItemId(item.id)
   }, [viewMode, onChangeView])
 
-  const notesFirstLine = useMemo(() => {
-    return (trip.notes || '')
+  const memoFirstLine = useMemo(() => {
+    return (trip.memo || '')
       .split('\n')
       .map(l => l.trim())
       .filter(Boolean)
       .slice(0, 2)
       .join(' ')
-  }, [trip.notes])
+  }, [trip.memo])
 
   const activeDayIdx = typeof viewMode === 'number' ? Math.min(Math.max(0, viewMode), dayCount - 1) : 0
   const activeDateStr = getDateForDayIndex(trip.startDate, activeDayIdx)
@@ -500,12 +500,12 @@ export function ItineraryTab({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="text-xs text-ink font-bold">行前备忘与住宿</span>
-            {!notesFirstLine && (
+            {!memoFirstLine && (
               <span className="text-[11px] text-subtle">选填</span>
             )}
           </div>
           <p className="mb-0 mt-0.5 truncate text-xs text-muted">
-            {notesFirstLine || '收纳酒店地址、入住信息、交通卡等跨天信息'}
+            {memoFirstLine || '收纳酒店地址、入住信息、交通卡等跨天信息'}
           </p>
         </div>
         <ChevronRight className="h-4 w-4 shrink-0 text-subtle" />
@@ -990,13 +990,13 @@ export function ItineraryTab({
         onCopy={onCopy}
       />
 
-      {/* Trip Notes / Hotel Info Modal */}
+      {/* Trip Memo / Hotel Info Modal */}
       {showNotesModal && (
         <TripNotesModal
-          notes={trip.notes || ''}
+          memo={trip.memo || ''}
           canEdit={canEdit}
           onClose={() => setShowNotesModal(false)}
-          onSave={onUpdateTripNotes}
+          onSave={onUpdateTripMemo}
           onCopy={onCopy}
         />
       )}

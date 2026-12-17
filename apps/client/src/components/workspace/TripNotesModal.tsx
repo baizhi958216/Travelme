@@ -3,28 +3,28 @@ import { useEffect, useState } from 'react'
 import { SheetModal } from '../ui/SheetModal'
 
 interface TripNotesModalProps {
-  notes: string
+  memo: string
   canEdit: boolean
   onClose: () => void
-  onSave: (notes: string) => Promise<void>
+  onSave: (memo: string) => Promise<void>
   onCopy: (text: string, label: string) => void
 }
 
 export function TripNotesModal({
-  notes,
+  memo,
   canEdit,
   onClose,
   onSave,
   onCopy,
 }: TripNotesModalProps) {
-  const [draft, setDraft] = useState(notes)
+  const [draft, setDraft] = useState(memo)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    setDraft(notes)
-  }, [notes])
+    setDraft(memo)
+  }, [memo])
 
-  const dirty = draft !== notes
+  const dirty = draft !== memo
 
   async function handleSubmit() {
     if (!canEdit || !dirty) {
@@ -45,7 +45,7 @@ export function TripNotesModal({
     <SheetModal
       title="行前"
       mutedTitle="备忘录"
-      subtitle="统一收纳酒店地址、入住信息、交通卡与注意事项，不占用每日行程视野"
+      subtitle="仅行程成员可见，用于收纳酒店地址、入住信息、交通卡与注意事项"
       onClose={onClose}
       maxWidth={560}
       footer={(
@@ -80,6 +80,7 @@ export function TripNotesModal({
           ? (
               <textarea
                 rows={10}
+                maxLength={4000}
                 value={draft}
                 onChange={e => setDraft(e.target.value)}
                 placeholder="例如：酒店名称与地址、入住退房时间、西瓜卡/交通券提醒、紧急联系人..."
@@ -88,7 +89,7 @@ export function TripNotesModal({
             )
           : (
               <div className="whitespace-pre-wrap text-sm text-ink leading-relaxed">
-                {notes || '暂无行前备忘'}
+                {memo || '暂无行前备忘'}
               </div>
             )}
       </div>
