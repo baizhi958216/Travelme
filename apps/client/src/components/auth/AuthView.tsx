@@ -1,9 +1,10 @@
 import type { UserPublic } from '@travelme/shared'
-import { AlertCircle, ArrowRight, Compass, Lock, Mail, Sparkles, User } from 'lucide-react'
+import { AlertCircle, ArrowRight, Lock, Mail, Sparkles, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, getOAuthStartUrl, isTauriRuntime, setToken } from '../../lib/api'
 import { AUTH_HERO_PHOTO } from '../../lib/constants'
 import { AppleIcon, GithubIcon, GoogleIcon } from '../ui/BrandIcons'
+import { BrandLogo } from '../ui/BrandLogo'
 import { AppInput, AppPasswordInput } from '../ui/Controls'
 
 interface AuthViewProps {
@@ -135,10 +136,8 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
 
         {/* Top Brand Bar */}
         <div className="safe-top-header absolute left-5 right-5 top-0 flex items-center justify-between text-white lg:left-9 lg:right-9 lg:top-6">
-          <div className="flex items-center gap-2.5 border border-white/25 rounded-full bg-white/18 px-3.5 py-1.5 backdrop-blur-md">
-            <div className="h-6 w-6 flex items-center justify-center rounded-full bg-white text-ink">
-              <Compass className="h-3.5 w-3.5" />
-            </div>
+          <div className="flex items-center gap-2 border border-white/25 rounded-full bg-white/18 py-1.5 pl-1.5 pr-3.5 backdrop-blur-md">
+            <BrandLogo className="h-6.5 w-6.5" />
             <span className="text-sm font-bold tracking-tight">TravelMe</span>
           </div>
           <span className="hidden items-center gap-1.5 border border-white/20 rounded-full bg-white/16 px-3.5 py-1.5 text-xs text-white/90 font-medium backdrop-blur-md lg:inline-flex">

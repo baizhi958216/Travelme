@@ -1,9 +1,9 @@
 import type { UserPublic } from '@travelme/shared'
-import { Compass } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AuthView } from './components/auth/AuthView'
 import { JoinTripModal } from './components/trips/JoinTripModal'
 import { TripListView } from './components/trips/TripListView'
+import { BrandLogo } from './components/ui/BrandLogo'
 import { TripWorkspace } from './components/workspace/TripWorkspace'
 import { api, getToken, setToken } from './lib/api'
 
@@ -84,9 +84,7 @@ export function App() {
   if (checking) {
     return (
       <div className="min-h-100dvh flex flex-col items-center justify-center gap-3 bg-canvas">
-        <div className="h-11 w-11 flex items-center justify-center rounded-full bg-obsidian text-white">
-          <Compass className="h-5 w-5 animate-spin" style={{ animationDuration: '2.5s' }} />
-        </div>
+        <BrandLogo className="h-12 w-12 animate-pulse drop-shadow-sm" />
         <span className="text-xs text-muted font-medium">正在加载 TravelMe...</span>
       </div>
     )

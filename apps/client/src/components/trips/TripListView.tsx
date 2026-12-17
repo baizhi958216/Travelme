@@ -6,6 +6,7 @@ import { useDestinationPhoto } from '../../hooks/useDestinationPhoto'
 import { api } from '../../lib/api'
 import { COVER_THEMES } from '../../lib/constants'
 import { ProfileView } from '../profile/ProfileView'
+import { BrandLogo } from '../ui/BrandLogo'
 import { UserAvatar } from '../ui/UserAvatar'
 import { CreateTripModal } from './CreateTripModal'
 import { JoinTripModal } from './JoinTripModal'
@@ -127,9 +128,7 @@ export function TripListView({ user, onUpdateUser, onSelectTrip, onLogout, initi
         <div className="h-full flex flex-col justify-between border border-black/[0.04] rounded-[28px] bg-surface p-4 shadow-[0_10px_32px_-14px_rgba(20,21,24,0.08)]">
           <div>
             <div className="mb-7 flex items-center gap-2.5 px-2 pt-1">
-              <div className="h-9 w-9 flex items-center justify-center rounded-full bg-obsidian text-white shadow-sm">
-                <Compass className="h-4.5 w-4.5" />
-              </div>
+              <BrandLogo className="h-9.5 w-9.5 drop-shadow-[0_4px_10px_rgba(14,165,233,0.22)]" />
               <div>
                 <div className="text-[18px] text-ink font-bold leading-none tracking-[-0.02em]">TravelMe</div>
                 <div className="mt-1 text-[10px] text-subtle font-medium tracking-wider uppercase">Trip Planner</div>
