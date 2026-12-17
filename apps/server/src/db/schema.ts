@@ -60,6 +60,7 @@ export const trips = pgTable('trips', {
   coverUrl: text('cover_url').notNull().default(''),
   inviteCode: text('invite_code').notNull().unique(),
   notes: text('notes').notNull().default(''),
+  memo: text('memo').notNull().default(''),
   createdBy: uuid('created_by').notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -26,6 +26,7 @@ export function toTripDTO(
     coverUrl: row.coverUrl || '',
     inviteCode: row.inviteCode,
     notes: row.notes,
+    memo: row.memo,
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

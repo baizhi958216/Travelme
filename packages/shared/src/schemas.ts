@@ -82,6 +82,7 @@ export const CreateTripSchema = z.object({
   coverTheme: z.string().default('sakura'),
   coverUrl: z.string().max(1000).optional().default(''),
   notes: z.string().max(1000).optional().default(''),
+  memo: z.string().max(4000).optional().default(''),
 })
 
 export const UpdateTripSchema = CreateTripSchema.partial()
@@ -179,6 +180,7 @@ export interface TripDTO {
   coverUrl: string
   inviteCode: string
   notes: string
+  memo: string
   createdBy: string
   createdAt: string
   updatedAt: string

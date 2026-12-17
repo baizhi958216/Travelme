@@ -58,6 +58,7 @@ export async function ensureSchema(): Promise<void> {
       cover_url TEXT NOT NULL DEFAULT '',
       invite_code TEXT NOT NULL UNIQUE,
       notes TEXT NOT NULL DEFAULT '',
+      memo TEXT NOT NULL DEFAULT '',
       created_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -99,6 +100,7 @@ export async function ensureSchema(): Promise<void> {
 
     ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT '';
     ALTER TABLE trips ADD COLUMN IF NOT EXISTS cover_url TEXT NOT NULL DEFAULT '';
+    ALTER TABLE trips ADD COLUMN IF NOT EXISTS memo TEXT NOT NULL DEFAULT '';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_mode TEXT NOT NULL DEFAULT 'none';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_detail TEXT NOT NULL DEFAULT '';
     ALTER TABLE itinerary_items ADD COLUMN IF NOT EXISTS transit_duration TEXT NOT NULL DEFAULT '';
