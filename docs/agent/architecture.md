@@ -28,7 +28,7 @@ CI/CD 使用 GitHub Actions（`.github/workflows/ci.yml` 校验 PR，`.github/wo
 | `users` | `id`, `email`(unique), `name`, `password_hash`, `avatar_color`, `avatar_url`, `created_at` |
 | `media` | `id`, `owner_id` → `users.id`, `mime_type`, `data`(BYTEA), `size`, `created_at`（存储裁剪上传的头像与行程封面图） |
 | `oauth_accounts` | 联合主键 `(provider, provider_user_id)` → `user_id`（支持 GitHub / Google / Apple） |
-| `trips` | `id`, `title`, `destination`, `country_code`, `scope`, `start_date`, `end_date`, `base_currency`, `timezone`, `cover_theme`, `cover_url`, `invite_code`(unique), `notes`, `created_by` |
+| `trips` | `id`, `title`, `destination`, `country_code`, `scope`, `start_date`, `end_date`, `base_currency`, `timezone`, `cover_theme`, `cover_url`, `invite_code`(unique), `notes`（对外简介/邀请预览）, `memo`（仅成员可见的行前备忘与住宿）, `created_by` |
 | `trip_members` | 联合主键 `(trip_id, user_id)`，`role` (`owner` / `editor` / `viewer`) |
 | `itinerary_items` | `id`, `trip_id`, `day_index`, `sort_order`, `title`, `category`, `start_time`, `end_time`, `timezone`, `location_name`, `address`, `lat`, `lng`, `booking_ref`, `cost_estimate`, `currency`, `notes`, `updated_by` |
 | `expenses` | `id`, `trip_id`, `title`, `amount`, `currency`, `exchange_rate`, `base_amount`, `category`, `paid_by_user_id`, `split_user_ids`(JSONB), `spent_at`, `notes` |
