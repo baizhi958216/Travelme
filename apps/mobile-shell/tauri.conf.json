@@ -4,10 +4,7 @@
   "version": "1.0.0",
   "identifier": "app.travelme.planner",
   "build": {
-    "beforeDevCommand": "pnpm dev",
-    "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "pnpm build",
-    "frontendDist": "../dist"
+    "frontendDist": "../ui-web/dist"
   },
   "app": {
     "windows": [

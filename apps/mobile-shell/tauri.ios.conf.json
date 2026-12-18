@@ -1,0 +1,8 @@
+{
+  "build": {
+    "beforeDevCommand": "pnpm --filter @travelme/ui-ios dev",
+    "devUrl": "http://localhost:5174",
+    "beforeBuildCommand": "pnpm --filter @travelme/ui-ios build",
+    "frontendDist": "../ui-ios/dist"
+  }
+}

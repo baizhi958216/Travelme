@@ -1,0 +1,8 @@
+{
+  "build": {
+    "beforeDevCommand": "pnpm --filter @travelme/ui-android dev",
+    "devUrl": "http://localhost:5175",
+    "beforeBuildCommand": "pnpm --filter @travelme/ui-android build",
+    "frontendDist": "../ui-android/dist"
+  }
+}
