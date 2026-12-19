@@ -1,5 +1,5 @@
 import type { ChecklistCategory, ChecklistItemDTO } from '@travelme/shared'
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { CHECKLIST_META } from '../../lib/constants'
 import { AppInput, AppSelect } from '../ui/Controls'
@@ -8,13 +8,18 @@ interface ChecklistTabProps {
   items: ChecklistItemDTO[]
   onAdd: (title: string, category: ChecklistCategory) => Promise<void>
   onToggle: (itemId: string, current: boolean) => void
+  onUpdate: (itemId: string, updates: { title: string, category: ChecklistCategory }) => Promise<boolean>
   onDelete: (itemId: string) => void
 }
 
-export function ChecklistTab({ items, onAdd, onToggle, onDelete }: ChecklistTabProps) {
+export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: ChecklistTabProps) {
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<ChecklistCategory>('essentials')
   const [adding, setAdding] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editCategory, setEditCategory] = useState<ChecklistCategory>('essentials')
+  const [saving, setSaving] = useState(false)
 
   const doneCount = items.filter(c => c.isDone).length
   const totalCount = items.length
@@ -30,6 +35,37 @@ export function ChecklistTab({ items, onAdd, onToggle, onDelete }: ChecklistTabP
     }
     finally {
       setAdding(false)
+    }
+  }
+
+  function startEdit(item: ChecklistItemDTO) {
+    setEditingId(item.id)
+    setEditTitle(item.title)
+    setEditCategory(item.category)
+  }
+
+  function cancelEdit() {
+    if (saving)
+      return
+    setEditingId(null)
+  }
+
+  async function handleSaveEdit(item: ChecklistItemDTO) {
+    const nextTitle = editTitle.trim()
+    if (!nextTitle || saving)
+      return
+    if (nextTitle === item.title && editCategory === item.category) {
+      setEditingId(null)
+      return
+    }
+    setSaving(true)
+    try {
+      const ok = await onUpdate(item.id, { title: nextTitle, category: editCategory })
+      if (ok)
+        setEditingId(null)
+    }
+    finally {
+      setSaving(false)
     }
   }
 
@@ -95,6 +131,58 @@ export function ChecklistTab({ items, onAdd, onToggle, onDelete }: ChecklistTabP
             )
           : items.map((item) => {
               const cMeta = CHECKLIST_META[item.category] ?? CHECKLIST_META.essentials
+              if (editingId === item.id) {
+                return (
+                  <div key={item.id} className="py-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <AppSelect
+                        value={editCategory}
+                        onChange={val => setEditCategory(val as ChecklistCategory)}
+                        className="h-9.5 sm:w-32"
+                        options={Object.entries(CHECKLIST_META).map(([k, v]) => ({
+                          value: k as ChecklistCategory,
+                          label: v.label,
+                        }))}
+                      />
+                      <AppInput
+                        autoFocus
+                        maxLength={120}
+                        value={editTitle}
+                        onChange={e => setEditTitle(e.target.value)}
+                        onPressEnter={() => handleSaveEdit(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            e.preventDefault()
+                            cancelEdit()
+                          }
+                        }}
+                        placeholder="清单项名称"
+                        wrapperClassName="h-9.5 flex-1"
+                      />
+                      <div className="flex shrink-0 items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={saving || !editTitle.trim()}
+                          onClick={() => handleSaveEdit(item)}
+                          className="h-9.5 d-btn-black shrink-0 px-3.5 text-xs font-semibold"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>{saving ? '保存中...' : '保存'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="取消编辑"
+                          disabled={saving}
+                          onClick={cancelEdit}
+                          className="h-9.5 w-9.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-full bg-transparent text-subtle transition hover:bg-soft hover:text-ink disabled:opacity-50"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              }
               return (
                 <div
                   key={item.id}
@@ -123,17 +211,30 @@ export function ChecklistTab({ items, onAdd, onToggle, onDelete }: ChecklistTabP
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    aria-label="删除清单项"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onDelete(item.id)
-                    }}
-                    className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-[#DC2626] focus:opacity-100 group-hover:opacity-100 sm:opacity-0"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      aria-label="编辑清单项"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        startEdit(item)
+                      }}
+                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-ink focus:opacity-100 group-hover:opacity-100 sm:opacity-0"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="删除清单项"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onDelete(item.id)
+                      }}
+                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-[#DC2626] focus:opacity-100 group-hover:opacity-100 sm:opacity-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               )
             })}
