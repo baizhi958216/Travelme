@@ -2,13 +2,13 @@ import antfu from '@antfu/eslint-config'
 
 export default antfu({
   react: true,
-  unocss: true,
   typescript: true,
   ignores: [
     '**/dist/**',
     '**/target/**',
     '**/gen/**',
-    'apps/client/src-tauri/**',
+    'apps/mobile-shell/**',
+    'apps/ui-ios/src/components/liquid-glass/**',
     '**/*.md',
   ],
   rules: {

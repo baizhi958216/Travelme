@@ -2,7 +2,7 @@
 
 > **AI Agent 必读**：在编写或修改任何前端页面、弹窗、组件、样式、空状态或文案前，**必须先阅读本文件**。
 >
-> **活文档约定（Living Document）**：本文件定义了 TravelMe 的**消费级旅行美学方向**与**不可妥协的工程/体验底线**。具体的颜色、字体、圆角与快捷类以 `apps/client/uno.config.ts` 和 `apps/client/src/styles.css` 为唯一事实源。
+> **活文档约定（Living Document）**：本文件定义了 TravelMe 的**消费级旅行美学方向**与**不可妥协的工程/体验底线**。具体的颜色、字体、圆角与快捷类以 `apps/ui-web/src/styles.css`（Tailwind CSS v4 `@theme` 与 `@layer components`）为唯一事实源。
 
 ---
 
@@ -69,7 +69,7 @@
 ## 四、当前视觉方向快照（动态维护区）
 
 - **当前基调**：融合现代消费级旅行 App 美学（清透画布 `#F5F6F8` + 极淡晴空顶部氛围 + 纯白悬浮大圆角卡片 `#FFFFFF` + 细腻空气投影 + 深炭黑主操作与悬浮胶囊 Dock `#141518` + 晴空微光 AI 入口条）。
-- **核心 Token 来源**：`apps/client/uno.config.ts`（`canvas` / `surface` / `soft` / `border` / `ink` / `muted` / `subtle` / `obsidian` / `skyaccent`，以及 `d-card`、`d-row`、`d-btn-black`、`d-btn-white`、`d-icon-btn`、`d-glass-btn`、`d-pill-*`、`d-ai-bar`、`d-dock`）。
-- **iOS 液态玻璃材质层**：由 `apps/client/src/lib/platform.ts` 识别 iOS/iPadOS（Web 及 Tauri WKWebView）并在 `<html>` 上注入 `tm-ios` 类；`apps/client/src/styles.css` 中 `html.tm-ios` 作用域下的零依赖 60fps CSS 液态玻璃体系会为输入框、按钮、筛选胶囊、分段切换、悬浮 Dock（亮色磨砂玻璃）、AI 入口条、弹窗/抽屉与下拉菜单启用高饱和背景虚化、高光内描边与弹性按压反馈，并自动保障输入框 `16px` 字号以防 iOS 聚焦放大。
+- **核心 Token 来源**：`apps/ui-web/src/styles.css` 中的 Tailwind CSS v4 `@theme`（`canvas` / `surface` / `soft` / `border` / `ink` / `muted` / `subtle` / `obsidian` / `skyaccent`）与 `@layer components`（`d-card`、`d-row`、`d-btn-black`、`d-btn-white`、`d-icon-btn`、`d-glass-btn`、`d-pill-*`）。
+- **跨端 UI 拆分方向**：`apps/ui-web` 只负责纯 Web 体验（已移除 `html.tm-ios` CSS 补丁）；iOS 与 Android 将分别在独立子包 `apps/ui-ios`（Liquid Glass UI）与 `apps/ui-android`（Material 3 Expressive）中使用各自完整的设计语言，共用 `@travelme/client-core` 与 `@travelme/shared`。
 - **字体与图标体系**：全局统一 `Plus Jakarta Sans` + `Inter` + 系统中文无衬线（`PingFang SC` / `Hiragino Sans GB` / `Noto Sans SC` / `Microsoft YaHei`），开启抗锯齿与 `optimizeLegibility`，数据全面开启 `.tabular-nums`，图标统一使用 Lucide React。
-- **组件与地图体系**：UnoCSS + Lucide React + 轻量本地基础组件（`src/components/ui/Controls.tsx`、`Drawer.tsx`、`Popover.tsx`、`Feedback.tsx`、`SheetModal.tsx`，零重型第三方 UI 框架依赖）+ Leaflet / Google Maps。
+- **组件与地图体系**：Tailwind CSS v4 + Lucide React + 轻量本地基础组件（`src/components/ui/Controls.tsx`、`Drawer.tsx`、`Popover.tsx`、`Feedback.tsx`、`SheetModal.tsx`）+ Leaflet / Google Maps。

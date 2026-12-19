@@ -9,13 +9,17 @@ TravelMe 是一个面向多人协作旅行规划的全栈应用（Web + Tauri v2
 ```text
 travelme/
 ├── DESIGN.md          # UI / UX 设计工艺与「去 AI 味」指南（写前端/UI 前必读）
-├── packages/shared/   # @travelme/shared：Zod Schema、DTO 类型、旅行领域工具（汇率/AA 结算/预设）
+├── packages/shared/       # @travelme/shared：Zod Schema、DTO 类型、旅行领域工具（汇率/AA 结算/预设）
 │   └── AGENTS.md
-├── apps/server/       # @travelme/server：Hono API + Drizzle/PostgreSQL + WebSocket 协作 + AI 服务
+├── packages/client-core/  # @travelme/client-core：零 UI 依赖的共享前端逻辑（API、WS、Hooks、格式化）
+├── apps/server/           # @travelme/server：Hono API + Drizzle/PostgreSQL + WebSocket 协作 + AI 服务
 │   └── AGENTS.md
-├── apps/client/       # @travelme/client：React 19 + Vite + UnoCSS + Tauri v2 客户端
+├── apps/ui-web/           # @travelme/ui-web：React 19 + Vite + Tailwind CSS v4 Web 客户端
 │   └── AGENTS.md
-└── docs/agent/        # 架构速查表与高频任务 Playbook
+├── apps/ui-ios/           # @travelme/ui-ios：React 19 + Vite + Tailwind CSS v4 + Liquid Glass UI
+├── apps/ui-android/       # @travelme/ui-android：React 19 + Vite + Tailwind CSS v4 + Material 3 Expressive
+├── apps/mobile-shell/     # @travelme/mobile-shell：Tauri v2 移动端壳（分平台指向 ui-ios / ui-android）
+└── docs/agent/            # 架构速查表与高频任务 Playbook
     ├── architecture.md
     └── playbooks.md
 ```
@@ -25,11 +29,12 @@ travelme/
 | 目的 | 命令 | 说明 |
 | --- | --- | --- |
 | 全量校验（交付前必跑） | `pnpm verify` | 依次执行 `pnpm build && pnpm lint` |
-| 仅构建（按依赖顺序） | `pnpm build` | `shared` → `server` → `client` |
+| 仅构建（按依赖顺序） | `pnpm build` | `shared` → `client-core` → `server` → `ui-web` |
 | 仅构建共享包 | `pnpm build:shared` | **修改 `packages/shared` 后必须先运行** |
+| 仅构建前端核心包 | `pnpm build:client-core` | **修改 `packages/client-core` 后必须先运行** |
 | Lint 检查 / 自动修复 | `pnpm lint` / `pnpm lint:fix` | 使用 `@antfu/eslint-config`（ESLint 9） |
 | 本地开发（后端） | `pnpm dev:server` | `tsx watch src/index.ts`（默认端口 `3001`） |
-| 本地开发（前端） | `pnpm dev:client` | Vite 开发服务器（端口 `5173`，代理 `/api` 与 `/ws` 到 `3001`） |
+| 本地开发（前端） | `pnpm dev:web`（别名 `pnpm dev:client`） | Vite 开发服务器（端口 `5173`，代理 `/api` 与 `/ws` 到 `3001`） |
 | Docker 本地启动 | `pnpm docker:up` / `pnpm docker:down` | 启动 PostgreSQL + 单容器应用 |
 | 移动端打包 | `pnpm build:ios` / `pnpm build:android` | Tauri v2 打包，注入线上 `VITE_API_URL` |
 
@@ -37,7 +42,7 @@ travelme/
 
 - **契约先行（Schema-first）**：所有请求体 Zod Schema、DTO 类型、WebSocket 事件类型统一定义在 `packages/shared`。禁止在 `server` 或 `client` 中各自重复声明接口类型。
 - **后端分层**：`Hono` 路由（`apps/server/src/routes/*`）→ 认证与权限中间件（`requireAuth` / `getTripRole` / `canEditRole`）→ `Drizzle ORM` + `PostgreSQL` → `lib/mappers.ts` 转 DTO → `collabHub.broadcast()` 实时广播。
-- **前端分层**：`apps/client/src/lib/api.ts` 统一封装 `fetch`、Token 注入与 `localStorage` 离线缓存；`hooks/useTripSync.ts` 处理 WebSocket 实时同步；界面样式统一复用 `apps/client/uno.config.ts` 与 `styles.css` 的实时 Token，并**严格遵循 [DESIGN.md](DESIGN.md) 的「去 AI 味」设计工艺规范**。
+- **前端分层**：`packages/client-core` 统一封装 `api.ts`（`fetch`、Token 注入、离线缓存）、`useTripSync.ts`（WebSocket 实时同步）、汇率/目的地照片 Hooks 与纯格式化函数；`apps/ui-web` 专注 Web UI 渲染，样式统一使用 **Tailwind CSS v4**（`src/styles.css` `@theme` 与 `@layer components`），并**严格遵循 [DESIGN.md](DESIGN.md) 的设计工艺规范**。
 - **详细表结构、路由清单、WS 事件与环境变量**：见 [docs/agent/architecture.md](docs/agent/architecture.md)。
 - **跨端改字段 / 新增 AI 能力 / 改表结构 SOP**：见 [docs/agent/playbooks.md](docs/agent/playbooks.md)。
 
@@ -45,17 +50,17 @@ travelme/
 
 - **格式化与 Lint**：严格遵循根目录 `eslint.config.mjs`（`@antfu/eslint-config`，开启 `react`、`unocss`、`typescript`）：
   - 单引号、无分号、2 空格缩进、尾随逗号。
-  - ESLint 已忽略 `**/*.md`、`**/dist/**`、`**/target/**`、`**/gen/**`、`apps/client/src-tauri/**`。
+  - ESLint 已忽略 `**/*.md`、`**/dist/**`、`**/target/**`、`**/gen/**`、`apps/mobile-shell/**`。
 - **TypeScript 严格模式**：全部子包均启用 `"strict": true`。禁止新增 `any`、`@ts-ignore`、`@ts-expect-error`（除非有充分注释说明）。
 - **ESM 导入路径**：
-  - `packages/shared` 与 `apps/server` 使用原生 ESM 构建，**相对导入必须带 `.js` 后缀**（如 `import { db } from '../db/index.js'`）。
-  - `apps/client` 由 Vite 打包，按现有风格导入即可。
+  - `packages/shared`、`packages/client-core` 与 `apps/server` 使用原生 ESM 构建，**相对导入必须带 `.js` 后缀**（如 `import { db } from '../db/index.js'`）。
+  - `apps/ui-web` 由 Vite 打包，按现有风格导入即可。
 - **语言规范**：代码标识符与注释使用英文（或清晰简洁的中英文）；**所有面向用户的 UI 文案、Zod 校验报错、API `{ error }` 提示统一使用简体中文**。
 
 ## 5. 硬性红线（Do Not Violate）
 
 1. **严禁提交或泄露敏感信息**：不要修改、读取打印或提交 `.env` 中的真实密钥；新增环境变量必须同步更新 `.env.example` 和 `docker-compose.yml`。
-2. **严禁手改生成目录**：不要手动编辑 `**/dist/**`、`apps/client/src-tauri/gen/**`、`apps/client/src-tauri/target/**`。
+2. **严禁手改生成目录**：不要手动编辑 `**/dist/**`、`apps/mobile-shell/gen/**`、`apps/mobile-shell/target/**`。
 3. **改 `packages/shared` 必须重新构建**：`server` 和 `client` 消费的是 `packages/shared/dist`，改完 shared 后若不运行 `pnpm build:shared`，类型与运行时都会滞后。
 4. **数据库表结构双处同步**：本项目使用 `apps/server/src/db/schema.ts`（Drizzle 定义）+ `apps/server/src/db/index.ts` 中的 `ensureSchema()`（启动时幂等 DDL）。修改表结构时**必须两处同步更新**，且 SQL 必须幂等（`IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`）。
 5. **行程接口必须校验成员权限**：所有 `/api/trips/:id/...` 路由必须先校验 `getTripRole(tripId, user.id)`；写操作必须校验 `canEditRole(role)`。
