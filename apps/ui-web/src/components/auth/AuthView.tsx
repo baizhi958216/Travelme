@@ -1,5 +1,5 @@
 import type { UserPublic } from '@travelme/shared'
-import { api, getOAuthStartUrl, isTauriRuntime, setToken } from '@travelme/client-core'
+import { api, getOAuthStartUrl, setToken } from '@travelme/client-core'
 import { AlertCircle, ArrowRight, Lock, Mail, Sparkles, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AUTH_HERO_PHOTO } from '../../lib/constants'
@@ -79,33 +79,6 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
       if (!res.providers[provider]) {
         setError(`尚未配置 ${label} 登录`)
         return
-      }
-      if (isTauriRuntime()) {
-        const { invoke } = await import('@tauri-apps/api/core')
-        const platform = await invoke<string>('app_platform').catch(() => '')
-        if (platform === 'ios') {
-          const authUrl = getOAuthStartUrl(provider, 'travelme://oauth-callback')
-          const callbackUrl = await invoke<string>('start_oauth_session', {
-            url: authUrl,
-            callbackScheme: 'travelme',
-          })
-          const hashIndex = callbackUrl.indexOf('#')
-          const hashParams = new URLSearchParams(hashIndex >= 0 ? callbackUrl.slice(hashIndex + 1) : '')
-          const oauthToken = hashParams.get('oauth_token')
-          const oauthError = hashParams.get('oauth_error')
-          if (oauthError) {
-            setError(oauthError)
-            return
-          }
-          if (!oauthToken) {
-            setError('未获取到登录凭证，请重试')
-            return
-          }
-          setToken(oauthToken)
-          const me = await api.me()
-          onSuccess(me.user)
-          return
-        }
       }
       window.location.href = getOAuthStartUrl(provider)
     }
