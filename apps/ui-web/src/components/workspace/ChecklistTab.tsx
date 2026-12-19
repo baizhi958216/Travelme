@@ -39,6 +39,8 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
   }
 
   function startEdit(item: ChecklistItemDTO) {
+    if (saving)
+      return
     setEditingId(item.id)
     setEditTitle(item.title)
     setEditCategory(item.category)
@@ -62,7 +64,7 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
     try {
       const ok = await onUpdate(item.id, { title: nextTitle, category: editCategory })
       if (ok)
-        setEditingId(null)
+        setEditingId(curr => (curr === item.id ? null : curr))
     }
     finally {
       setSaving(false)
@@ -137,6 +139,7 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <AppSelect
                         value={editCategory}
+                        disabled={saving}
                         onChange={val => setEditCategory(val as ChecklistCategory)}
                         className="h-9.5 sm:w-32"
                         options={Object.entries(CHECKLIST_META).map(([k, v]) => ({
@@ -146,6 +149,7 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
                       />
                       <AppInput
                         autoFocus
+                        disabled={saving}
                         maxLength={120}
                         value={editTitle}
                         onChange={e => setEditTitle(e.target.value)}
@@ -215,11 +219,12 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
                     <button
                       type="button"
                       aria-label="编辑清单项"
+                      disabled={saving}
                       onClick={(e) => {
                         e.stopPropagation()
                         startEdit(item)
                       }}
-                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-ink focus:opacity-100 group-hover:opacity-100 sm:opacity-0"
+                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-ink focus:opacity-100 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 sm:opacity-0"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
