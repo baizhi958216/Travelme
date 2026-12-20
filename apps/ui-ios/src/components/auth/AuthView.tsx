@@ -251,8 +251,11 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
             <div>
               <label className="mb-1.5 block text-xs text-ink font-medium">邮箱</label>
               <AppInput
-                type="email"
-                autoComplete="email"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 prefix={<Mail className="h-4 w-4" />}
