@@ -363,6 +363,36 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
     await api.updateChecklist(trip.id, itemId, { isDone: !current }).catch(() => {})
   }
 
+  async function handleUpdateChecklist(itemId: string, updates: { title: string, category: ChecklistCategory }) {
+    if (!trip)
+      return false
+    try {
+      const res = await api.updateChecklist(trip.id, itemId, updates)
+      setTrip(prev => prev
+        ? {
+            ...prev,
+            checklists: prev.checklists.map((c) => {
+              if (c.id !== itemId)
+                return c
+              if (c.updatedAt && res.item.updatedAt && c.updatedAt > res.item.updatedAt)
+                return c
+              return {
+                ...c,
+                title: res.item.title,
+                category: res.item.category,
+                updatedAt: res.item.updatedAt,
+              }
+            }),
+          }
+        : prev)
+      return true
+    }
+    catch (err) {
+      message.error(err instanceof Error ? err.message : '修改失败')
+      return false
+    }
+  }
+
   async function handleDeleteChecklist(itemId: string) {
     if (!trip)
       return
@@ -853,6 +883,7 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
                   items={trip.checklists}
                   onAdd={handleAddChecklist}
                   onToggle={handleToggleChecklist}
+                  onUpdate={handleUpdateChecklist}
                   onDelete={handleDeleteChecklist}
                 />
               )}
