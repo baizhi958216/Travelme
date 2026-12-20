@@ -25,11 +25,17 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [step, setStep] = useState<'account' | 'password'>('account')
   const [providers, setProviders] = useState<Record<'apple' | 'google' | 'github', boolean>>({
     apple: false,
     google: true,
     github: true,
   })
+
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
+  const isIOS = /iP(?:hone|ad|od)/.test(ua) || (typeof navigator !== 'undefined' && ua.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  // iOS 微信内置浏览器会把含密码框的登录表单整体视为凭据表单，锁定邮箱框的第三方输入法
+  const twoStep = isIOS && /MicroMessenger/i.test(ua)
 
   useEffect(() => {
     api.oauthProviders()
@@ -39,12 +45,17 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (mode === 'register' && !name.trim()) {
+    if (mode === 'register' && !name.trim() && (!twoStep || step === 'account')) {
       setError('请输入昵称')
       return
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/.test(email.trim())) {
+    if ((!twoStep || step === 'account') && (!email.trim() || !/^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/.test(email.trim()))) {
       setError('请输入正确的邮箱格式')
+      return
+    }
+    if (twoStep && step === 'account') {
+      setError('')
+      setStep('password')
       return
     }
     if (password.length < 6) {
@@ -179,6 +190,7 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               onClick={() => {
                 setMode('login')
                 setError('')
+                setStep('account')
               }}
               className={`relative z-10 cursor-pointer border-0 rounded-full bg-transparent py-2 text-sm font-semibold transition-colors duration-200 ${
                 mode === 'login' ? 'text-ink' : 'text-muted hover:text-ink'
@@ -191,6 +203,7 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               onClick={() => {
                 setMode('register')
                 setError('')
+                setStep('account')
               }}
               className={`relative z-10 cursor-pointer border-0 rounded-full bg-transparent py-2 text-sm font-semibold transition-colors duration-200 ${
                 mode === 'register' ? 'text-ink' : 'text-muted hover:text-ink'
@@ -208,7 +221,7 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {mode === 'register' && (
+            {mode === 'register' && (!twoStep || step === 'account') && (
               <div>
                 <label className="mb-1.5 block text-xs text-ink font-medium">昵称</label>
                 <AppInput
@@ -221,52 +234,69 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               </div>
             )}
 
-            <div>
-              <label className="mb-1.5 block text-xs text-ink font-medium">邮箱</label>
-              <AppInput
-                type="text"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                prefix={<Mail className="h-4 w-4" />}
-                placeholder="you@example.com"
-                wrapperClassName="h-12"
-              />
-            </div>
+            {(!twoStep || step === 'account') && (
+              <div>
+                <label className="mb-1.5 block text-xs text-ink font-medium">邮箱</label>
+                <AppInput
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  prefix={<Mail className="h-4 w-4" />}
+                  placeholder="you@example.com"
+                  wrapperClassName="h-12"
+                />
+              </div>
+            )}
 
-            {/* iOS 密码框前的零尺寸占位输入框，避免系统锁定上方邮箱框的第三方输入法 */}
-            <input
-              type="text"
-              tabIndex={-1}
-              aria-hidden="true"
-              autoComplete="off"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className="pointer-events-none absolute h-0 w-0 overflow-hidden border-0 p-0"
-            />
+            {twoStep && step === 'password' && (
+              <div className="flex items-center justify-between gap-3 border border-border rounded-2xl bg-canvas px-3.5 py-3">
+                <div className="min-w-0">
+                  <div className="text-[11px] text-muted">{mode === 'login' ? '登录账号' : '注册邮箱'}</div>
+                  <div className="mt-0.5 truncate text-sm text-ink font-medium">{email.trim()}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('')
+                    setStep('account')
+                  }}
+                  className="shrink-0 cursor-pointer border-0 rounded-full bg-surface px-3 py-1.5 text-xs text-ink font-medium shadow-[0_1px_3px_rgba(20,21,24,0.08)]"
+                >
+                  修改
+                </button>
+              </div>
+            )}
 
-            <div>
-              <label className="mb-1.5 block text-xs text-ink font-medium">密码</label>
-              <AppPasswordInput
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                prefix={<Lock className="h-4 w-4" />}
-                placeholder="至少 6 位字符"
-                wrapperClassName="h-12"
-              />
-            </div>
+            {(!twoStep || step === 'password') && (
+              <div>
+                <label className="mb-1.5 block text-xs text-ink font-medium">密码</label>
+                <AppPasswordInput
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  prefix={<Lock className="h-4 w-4" />}
+                  placeholder="至少 6 位字符"
+                  wrapperClassName="h-12"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={loading}
               className="mt-2 h-12 w-full d-btn-black text-sm font-semibold"
             >
-              <span>{loading ? '正在处理...' : mode === 'login' ? '立即启程' : '创建账号'}</span>
+              <span>
+                {loading
+                  ? '正在处理...'
+                  : twoStep && step === 'account'
+                    ? '下一步'
+                    : mode === 'login' ? '立即启程' : '创建账号'}
+              </span>
               {!loading && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
