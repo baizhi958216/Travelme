@@ -369,7 +369,21 @@ export function TripWorkspace({ tripId, user, onBack }: TripWorkspaceProps) {
     try {
       const res = await api.updateChecklist(trip.id, itemId, updates)
       setTrip(prev => prev
-        ? { ...prev, checklists: prev.checklists.map(c => (c.id === itemId ? res.item : c)) }
+        ? {
+            ...prev,
+            checklists: prev.checklists.map((c) => {
+              if (c.id !== itemId)
+                return c
+              if (c.updatedAt && res.item.updatedAt && c.updatedAt > res.item.updatedAt)
+                return c
+              return {
+                ...c,
+                title: res.item.title,
+                category: res.item.category,
+                updatedAt: res.item.updatedAt,
+              }
+            }),
+          }
         : prev)
       return true
     }

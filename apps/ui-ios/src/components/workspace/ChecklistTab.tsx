@@ -1,6 +1,6 @@
 import type { ChecklistCategory, ChecklistItemDTO } from '@travelme/shared'
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CHECKLIST_META } from '../../lib/constants'
 import { AppInput, AppSelect } from '../ui/Controls'
 
@@ -24,6 +24,14 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
   const doneCount = items.filter(c => c.isDone).length
   const totalCount = items.length
   const percent = totalCount ? Math.round((doneCount / totalCount) * 100) : 0
+
+  useEffect(() => {
+    if (editingId && !items.some(item => item.id === editingId)) {
+      setEditingId(null)
+      setEditTitle('')
+      setEditCategory('essentials')
+    }
+  }, [editingId, items])
 
   async function handleSubmit() {
     if (!title.trim() || adding)
