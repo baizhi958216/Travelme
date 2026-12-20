@@ -181,14 +181,6 @@ export function AppInput({
   )
 }
 
-const IOS_TEXT_SECURITY_SUPPORTED = (() => {
-  if (typeof navigator === 'undefined' || typeof CSS === 'undefined' || typeof CSS.supports !== 'function')
-    return false
-  const ua = navigator.userAgent
-  const isIOS = /iP(?:hone|ad|od)/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1)
-  return isIOS && CSS.supports('-webkit-text-security', 'disc')
-})()
-
 export function AppPasswordInput({
   prefix,
   wrapperClassName = '',
@@ -196,18 +188,13 @@ export function AppPasswordInput({
   ...rest
 }: Omit<AppInputProps, 'type' | 'onPressEnter'>) {
   const [visible, setVisible] = useState(false)
-  const maskWithoutSecureField = !visible && IOS_TEXT_SECURITY_SUPPORTED
   return (
     <div className={`tm-glass-input flex items-center gap-2 border border-border rounded-[14px] bg-surface px-3.5 transition focus-within:border-obsidian focus-within:shadow-[0_0_0_3px_rgba(20,21,24,0.06)] ${wrapperClassName}`}>
       {prefix && <span className="flex shrink-0 items-center text-subtle">{prefix}</span>}
       <input
         {...rest}
-        type={visible || maskWithoutSecureField ? 'text' : 'password'}
-        autoComplete={maskWithoutSecureField ? 'off' : rest.autoComplete}
-        autoCapitalize={maskWithoutSecureField ? 'none' : rest.autoCapitalize}
-        autoCorrect={maskWithoutSecureField ? 'off' : rest.autoCorrect}
-        spellCheck={maskWithoutSecureField ? false : rest.spellCheck}
-        className={`h-full min-h-9.5 w-full flex-1 border-0 bg-transparent p-0 text-sm text-ink outline-none placeholder:text-subtle ${maskWithoutSecureField ? '[-webkit-text-security:disc]' : ''} ${className}`}
+        type={visible ? 'text' : 'password'}
+        className={`h-full min-h-9.5 w-full flex-1 border-0 bg-transparent p-0 text-sm text-ink outline-none placeholder:text-subtle ${className}`}
       />
       <button
         type="button"
