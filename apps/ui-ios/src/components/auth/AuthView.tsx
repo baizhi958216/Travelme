@@ -264,6 +264,18 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               />
             </div>
 
+            {/* iOS 密码框前的零尺寸占位输入框，避免系统锁定上方邮箱框的第三方输入法 */}
+            <input
+              type="text"
+              tabIndex={-1}
+              aria-hidden="true"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="pointer-events-none absolute h-0 w-0 overflow-hidden border-0 p-0"
+            />
+
             <div>
               <label className="mb-1.5 block text-xs text-ink font-medium">密码</label>
               <AppPasswordInput
