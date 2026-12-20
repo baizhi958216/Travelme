@@ -34,8 +34,8 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
 
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
   const isIOS = /iP(?:hone|ad|od)/.test(ua) || (typeof navigator !== 'undefined' && ua.includes('Macintosh') && navigator.maxTouchPoints > 1)
-  // iOS 微信内置浏览器会把含密码框的登录表单整体视为凭据表单，锁定邮箱框的第三方输入法
-  const twoStep = isIOS && /MicroMessenger/i.test(ua)
+  // iOS WebKit（含各类 App 内置 WKWebView）会把含密码框的登录表单整体视为凭据表单，可能锁定邮箱框的第三方输入法，因此 iOS 统一拆分为两步
+  const twoStep = isIOS
 
   useEffect(() => {
     api.oauthProviders()
@@ -238,8 +238,8 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
               <div>
                 <label className="mb-1.5 block text-xs text-ink font-medium">邮箱</label>
                 <AppInput
-                  type="text"
-                  autoComplete="off"
+                  type={twoStep ? 'text' : 'email'}
+                  autoComplete={twoStep ? 'off' : 'email'}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -253,7 +253,17 @@ export function AuthView({ onSuccess, initialError = '' }: AuthViewProps) {
             )}
 
             {twoStep && step === 'password' && (
-              <div className="flex items-center justify-between gap-3 border border-border rounded-2xl bg-canvas px-3.5 py-3">
+              <div className="relative flex items-center justify-between gap-3 border border-border rounded-2xl bg-canvas px-3.5 py-3">
+                <input
+                  type="text"
+                  name="email"
+                  autoComplete="username"
+                  value={email.trim()}
+                  readOnly
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="sr-only"
+                />
                 <div className="min-w-0">
                   <div className="text-[11px] text-muted">{mode === 'login' ? '登录账号' : '注册邮箱'}</div>
                   <div className="mt-0.5 truncate text-sm text-ink font-medium">{email.trim()}</div>
