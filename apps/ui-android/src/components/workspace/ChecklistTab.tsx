@@ -232,7 +232,7 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
                         e.stopPropagation()
                         startEdit(item)
                       }}
-                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-ink focus:opacity-100 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 sm:opacity-0"
+                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -243,7 +243,7 @@ export function ChecklistTab({ items, onAdd, onToggle, onUpdate, onDelete }: Che
                         e.stopPropagation()
                         onDelete(item.id)
                       }}
-                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-[#DC2626] focus:opacity-100 group-hover:opacity-100 sm:opacity-0"
+                      className="h-7.5 w-7.5 flex shrink-0 cursor-pointer items-center justify-center border-0 rounded-md bg-transparent text-subtle transition hover:bg-soft hover:text-[#DC2626]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
